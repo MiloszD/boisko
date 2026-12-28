@@ -125,8 +125,11 @@ export class Zawodnik{
     this.g.position.copy(V(s.x,s.y,z));this.g.rotation.y=s.az;this.w.rotation.x=przech;this.w.position.y=wys;
     const sz=lerp(.85,1.7,abs(przech)/1.42),px=sin(abs(przech))*.8*Math.sign(przech);this.cien.position.copy(V(s.x+s0*px,s.y-c0*px,z+.014));this.cien.scale.set(.85,1,sz);this.cien.rotation.y=s.az;this.cien.material.opacity=ogr(1-skok*2.2-wys,.3,1);
   }
-  // punkt między dłońmi, gdy bramkarz trzyma piłkę
-  dlonie(s){const d=.40*this.g.scale.x;return[s.x+cos(s.az)*d,s.y+sin(s.az)*d,ziemia(s.x,s.y)+1.13*this.g.scale.x]}
+  // prawdziwe miejsce między dłońmi, odczytane ze szkieletu po ustawieniu postaci
+  rece(){this.g.updateWorldMatrix(true,true);const p=n=>this.k[NR[n]].localToWorld(new T.Vector3(.02,-.37,0)),a=p('prL').add(p('prP')).multiplyScalar(.5);return[a.x,-a.z,a.y]}
+  // to samo ze wzoru, gdy mecz liczy się bez rysowania: punkt między dłońmi, gdy bramkarz trzyma piłkę; w rzucie (r: q, str, wst) idzie za ciałem: ręce nad głową, całość obrócona wokół stóp
+  dlonie(s,r){const k=this.g.scale.x,m=r?gl(0,.35,r.q)*(1-r.wst):0,g=r&&r.wst>0?gl(0,.3,r.wst)*(1-gl(.6,1,r.wst)):0,ra=lerp(.62,2.95,m),lo=ra+lerp(1.15,.12,m),up=1.44-.29*cos(ra)-.36*cos(lo)-.33*g,f=.29*sin(ra)+.36*sin(lo)+.22*g-.04,fi=r?r.str*1.42*gl(0,1,r.q)*(1-gl(0,.8,r.wst)):0,bok=sin(fi)*up,w=cos(fi)*up+(r?(.20*sin(PI*min(1,r.q))+.10*gl(.6,1,r.q))*(1-r.wst):0);
+    const c=cos(s.az),n=sin(s.az),x=s.x+(c*f+n*bok)*k,y=s.y+(n*f-c*bok)*k;return[x,y,ziemia(x,y)+max(.12,w*k)]}
 }
 // ubrania w stylu tych ze zdjęć z 2004: zwykłe koszulki, krótkie spodenki, białe skarpety, adidasy
 const S1='#c99a7c',S2='#bd8a6a',S3='#d2a589';
