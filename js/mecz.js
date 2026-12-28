@@ -1,0 +1,176 @@
+// mecz.js: mecz trzech na trzech: zasady, zachowanie zawodników i bramkarzy, wynik, strzałki na ekranie
+// Układ boiska: u wzdłuż (od bramki zachodniej do wschodniej, 0 = środek), v w poprzek. Drużyna 0 = nasi (gracz, kolega, bramkarz), 1 = rywale.
+import {T,V,los,ziarno,plotno} from './pom.js'; import {ziemia,podloze} from './teren.js'; import {BRAMKI} from './drobne.js';
+import {G,P,JOY,TRYB,wykop,dzwiek,przeszkody} from './gracz.js'; import {Zawodnik,UBRANIA} from './ludzie.js';
+const {sin,cos,hypot,abs,min,max,sign,sqrt,atan2,PI}=Math,ogr=(v,a,b)=>max(a,min(b,v)),kt=a=>atan2(sin(a),cos(a)),el=n=>document.getElementById(n);
+export const DRUZYNY=['Ósemka','Szóstka']; // nazwy od numerów bloków; można tu wpisać dowolne
+// v tempo, re refleks bramkarza (s), nur zasięg rzutu (m), od skuteczność odbioru, bl rozrzut strzału, dec co ile sekund decyzja
+const POZIOMY=[{v:4.6,re:.36,nur:1.15,od:.65,bl:1.5,dec:.34},{v:5.2,re:.26,nur:1.45,od:1.1,bl:1,dec:.22},{v:5.8,re:.18,nur:1.75,od:1.7,bl:.7,dec:.15}],NASI={v:5.2,re:.25,nur:1.5,od:1.1,bl:1,dec:.22};
+const gauss=()=>(los()+los()+los()+los()-2)*.87;
+
+export function mecz(scena){
+  const [BZ,BW]=[...BRAMKI].sort((a,b)=>a.o[0]-b.o[0]),L=hypot(BW.o[0]-BZ.o[0],BW.o[1]-BZ.o[1]),ex=[(BW.o[0]-BZ.o[0])/L,(BW.o[1]-BZ.o[1])/L],ey=[-ex[1],ex[0]],H=L/2,S=10.5;
+  const uv=(x,y)=>{const a=x-BZ.o[0],b=y-BZ.o[1];return[a*ex[0]+b*ex[1]-H,a*ey[0]+b*ey[1]]},xy=(u,v)=>[BZ.o[0]+(u+H)*ex[0]+v*ey[0],BZ.o[1]+(u+H)*ex[1]+v*ey[1]];
+  // --- linie: ślad wapna, starty tam, gdzie się biega
+  const linie=(()=>{const p=[],t=[],k=.045,tex=plotno(256,16,(g,w,h)=>{for(let i=0;i<1500;i++){g.fillStyle=`rgba(226,220,204,${los(.10,.5)})`;const y=h/2+(los()+los()-1)*h*.5;g.fillRect(los(w),y,los(1,7),los(1,2.4))}g.globalCompositeOperation='destination-out';for(let i=0;i<26;i++){g.fillStyle=`rgba(0,0,0,${los(.2,.8)})`;g.beginPath();g.ellipse(los(w),los(h),los(3,14),los(2,8),0,0,7);g.fill()}},{powt:true});
+    const pas=(a,b)=>{const d=hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.6),q=[-(b[1]-a[1])/d*k,(b[0]-a[0])/d*k];for(let i=0;i<n;i++){const W=[];for(const j of[i/n,(i+1)/n])for(const s of[1,-1]){const [x,y]=xy(a[0]+(b[0]-a[0])*j+q[0]*s,a[1]+(b[1]-a[1])*j+q[1]*s);W.push([V(x,y,ziemia(x,y)+.012),j*d/1.6,s>0?1:0])}for(const r of[0,1,2,1,3,2]){p.push(...W[r][0].toArray());t.push(W[r][1],W[r][2])}}};
+    pas([-H,-S],[H,-S]);pas([-H,S],[H,S]);pas([0,-S],[0,S]);for(const s of[-1,1]){pas([s*H,-S],[s*H,-BZ.w]);pas([s*H,BZ.w],[s*H,S])}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));o.visible=false;scena.add(o);return o})();
+
+  // --- zawodnicy
+  const bot=(druz,rola,u)=>({druz,rola,x:0,y:0,vx:0,vy:0,az:0,cx:0,cy:0,tempo:1,cd:0,mysl:0,kop:-1,plan:null,rzut:null,trzyma:0,wid:0,kier:0,trz:0,wsp:0,Q:NASI,fig:new Zawodnik(scena,u)});
+  const ja={ja:true,druz:0,rola:'pole',cd:0,kop:-1,stoi:0,az:0,fig:new Zawodnik(scena,UBRANIA.ja),get x(){return G.x},set x(v){G.x=v},get y(){return G.y},set y(v){G.y=v},get vx(){return G.vx},set vx(v){G.vx=v},get vy(){return G.vy},set vy(v){G.vy=v}};
+  const kolega=bot(0,'pole',UBRANIA.kolega),brN=bot(0,'gk',UBRANIA.brNasz),r1=bot(1,'pole',UBRANIA.rywal1),r2=bot(1,'pole',UBRANIA.rywal2),brO=bot(1,'gk',UBRANIA.brObcy),GR=[ja,kolega,brN,r1,r2,brO],BOTY=GR.slice(1);
+  const pole=d=>d?[r1,r2]:[ja,kolega],odl=(a,b)=>hypot(a.x-b.x,a.y-b.y);
+  const M={trwa:false,faza:'nic',wynik:[0,0],czas:0,dl:300,polowa:1,sila:1,tempo:1,plecy:false,poziom:1,prosi:0,kier:[-1,1],stat:{strzaly:[0,0],podania:[0,0],obrony:[0,0],auty:0,rogi:0,odbiory:[0,0]},GR,uv,xy,H,S};
+  let wl=null,ost=0,podDo=null,podT=0,goni=[null,null],st=null,tF=0,nap=0,odbCd=0,kto=0;
+  const atak=d=>M.kier[d]>0?BW:BZ,wlasna=d=>M.kier[d]>0?BZ:BW,wys=()=>P.z-ziemia(P.x,P.y);
+  const napis=(t,s=1.6)=>{el('napis').textContent=t;el('napis').classList.add('widac');nap=s},wynik=()=>{el('w0').textContent=M.wynik[0];el('w1').textContent=M.wynik[1]};
+  const daj=(p)=>{if(wl!==p){wl=p;p.trz=0;p.mysl=.12;podDo=null}ost=p.druz},pusc=()=>{wl=null};
+
+  // --- ustawienie do rozpoczęcia ze środka
+  function ustaw(d){
+    const na=(p,u,v)=>{const s=-M.kier[p.druz];[p.x,p.y]=xy(s*u,v);p.vx=p.vy=0;p.cd=0;p.kop=-1;p.plan=p.rzut=null;p.trzyma=0;p.wid=0;p.radosc=p.zal=false;p.az=atan2(ex[1]*-s,ex[0]*-s);p.cx=p.x;p.cy=p.y;p.kier=p.az};
+    na(ja,d===0?1.6:6,d===0?0:-2);na(kolega,d===0?3:7.5,d===0?5.5:4);na(brN,H-1,0);na(r1,d===1?1.0:6,d===1?0:2);na(r2,d===1?3:7.5,d===1?-5:-4);na(brO,H-1,0);
+    G.az=ja.az;G.poch=-.2;G.z=ziemia(G.x,G.y);G.vz=0;[P.x,P.y]=xy(0,0);P.z=ziemia(P.x,P.y)+P.r;P.vx=P.vy=P.vz=0;P.gol=0;wl=null;ost=d;podDo=null;st=null;M.faza='start';tF=.9;kto=d;
+  }
+  M.nowy=(o={})=>{ziarno(o.ziarno||1+(Date.now()%2147480000));M.dl=o.czas||300;M.poziom=o.poziom??1;BOTY.forEach(p=>p.Q=p.druz?POZIOMY[M.poziom]:NASI);M.czas=M.dl;M.polowa=1;M.wynik=[0,0];M.kier=[-1,1];M.sila=1;M.trwa=true;M.koniec=false;TRYB.mecz=M;for(const k of['strzaly','podania','obrony','odbiory'])M.stat[k]=[0,0];M.stat.auty=M.stat.rogi=0;
+    BOTY.forEach(p=>p.fig.widac(true));linie.visible=true;document.body.classList.add('mecz');el('n0').textContent=DRUZYNY[0];el('n1').textContent=DRUZYNY[1];wynik();ustaw(0);napis('Zaczynamy! Gramy na bramkę z siatką',2.4)};
+  M.zakoncz=()=>{M.trwa=false;TRYB.mecz=null;GR.forEach(p=>p.fig.widac(false));linie.visible=false;document.body.classList.remove('mecz');el('mrok').classList.remove('widac');el('napis').classList.remove('widac');P.gole=0;P.gol=0};
+
+  // --- pomocnicze: tor piłki i wolne linie
+  const przechwyt=(p,v)=>{let x=P.x,y=P.y,vx=P.vx,vy=P.vy;for(let t=0;t<3;t+=.1){if(hypot(x-p.x,y-p.y)<v*t+.5)return[x,y,t];const s=hypot(vx,vy),k=s>.01?max(0,s-.12-.008*s)/s:0;vx*=k;vy*=k;x+=vx*.1;y+=vy*.1}return[x,y,3+hypot(x-p.x,y-p.y)/v]};
+  const doOdc=(q,x0,y0,x1,y1)=>{const a=x1-x0,b=y1-y0,l=a*a+b*b||1,t=ogr(((q.x-x0)*a+(q.y-y0)*b)/l,0,1);return hypot(q.x-x0-a*t,q.y-y0-b*t)};
+  const wolna=(x0,y0,x1,y1,d,bezGk)=>{let m=9;for(const q of GR)if(q.druz!==d&&!(bezGk&&q.rola=='gk'))m=min(m,doOdc(q,x0,y0,x1,y1));return m};
+  const najblizszy=(x,y,d,f=()=>true)=>{let m=99,b=null;for(const q of GR)if(q.druz===d&&f(q)){const o=hypot(q.x-x,q.y-y);if(o<m){m=o;b=q}}return[b,m]};
+
+  // --- kopnięcia botów: najpierw zamach, piłka rusza po 0,13 s
+  const zagraj=(p,x,y,z,v)=>{p.kop=0;p.plan={x,y,z,v}};
+  function wybij(p){const c=p.plan;p.plan=null;if(hypot(P.x-p.x,P.y-p.y)>2.1&&wl!==p)return;const d=max(.5,hypot(c.x-P.x,c.y-P.y)),w=c.z>0?Math.atan((c.z-.11+4.905*(d/c.v)**2)/d):.03,a=atan2(c.y-P.y,c.x-P.x);P.vx=cos(a)*cos(w)*c.v;P.vy=sin(a)*cos(w)*c.v;P.vz=sin(w)*c.v;P.ost=.3;p.cd=.45;ost=p.druz;p.trzyma=0;pusc();if(c.do){podDo=c.do;podT=2.6;M.stat.podania[p.druz]++}if(c.strzal)M.stat.strzaly[p.druz]++;dzwiek('kop',min(1,c.v/22)*ogr(1.2-odl(p,ja)/40,.2,1));if(M.faza=='stop'){M.faza='gra';st=null}}
+  const tarcie=(x,y)=>podloze(x,y)[0]>.5?1.1:2.0;
+  function podajDo(p,m){const d=hypot(m.x-P.x,m.y-P.y),t=d/9.5,x=m.x+m.vx*t*.8,y=m.y+m.vy*t*.8,d1=hypot(x-P.x,y-P.y),v=ogr(sqrt(22+2*tarcie((x+P.x)/2,(y+P.y)/2)*1.25*d1),5,17),blok=wolna(P.x,P.y,x,y,p.druz)<.8&&d1>7;zagraj(p,x,y,blok?.3:0,blok?max(11,v):v);p.plan.do=m}
+  function strzel(p,g,dg){const gk=p.druz?brN:brO,sg=(gk.x-g.o[0])*g.e[0]+(gk.y-g.o[1])*g.e[1],b=los()<.72?-(sign(sg)||1):sign(los()-.5),s=b*(g.w-.32)+gauss()*(.30+.075*dg)*p.Q.bl,z=max(.12,los(.12,1.45)+gauss()*.05*dg*p.Q.bl);zagraj(p,g.o[0]+g.e[0]*s,g.o[1]+g.e[1]*s,z,los(14.5,20));p.plan.strzal=true}
+
+  // --- bot z piłką przy nodze: strzał, podanie albo drybling
+  function zPilka(p,dt){
+    const g=atak(p.druz),dg=hypot(g.o[0]-p.x,g.o[1]-p.y),[,nac]=najblizszy(p.x,p.y,1-p.druz);p.trz+=dt;
+    if(p.kop>=0)return;p.mysl-=dt;if(p.mysl<=0){p.mysl=p.Q.dec*los(.8,1.3);
+      if(p.trz>.3&&M.faza=='gra'){
+        const kat=abs(kt(atan2(g.o[1]-p.y,g.o[0]-p.x)-p.az)),front=(P.x-g.o[0])*-g.n[0]+(P.y-g.o[1])*-g.n[1];
+        if(dg<15&&front>1.2&&kat<1.7&&wolna(P.x,P.y,g.o[0],g.o[1],p.druz,true)>.5&&los()<(dg<7?.55:dg<11?.25:.08)){strzel(p,g,dg);return}
+        let b=null,o=-9,zysk=0;for(const m of GR){if(m.druz!==p.druz||m===p||(m.rola=='gk'&&nac>1.6))continue;const d=odl(p,m);if(d<3.5||d>26)continue;const w=wolna(P.x,P.y,m.x,m.y,p.druz),z=dg-hypot(g.o[0]-m.x,g.o[1]-m.y),[,on]=najblizszy(m.x,m.y,1-p.druz),q=min(w,2.5)+min(on,4)*.5+z*.12-(m.rola=='gk'?2:0);if(w>.75&&q>o){o=q;b=m;zysk=z}}
+        const chce=b===ja&&M.prosi>0;if(b&&los()<(chce?.75:nac<2.2?.45:zysk>4&&o>2.4?.35:p.trz>4?.2:.03)){podajDo(p,b);return}
+      }
+      // drybling: z kilku kierunków wybiera ten, który zbliża do bramki i omija rywali
+      const a0=atan2(g.o[1]-p.y,g.o[0]-p.x);let bs=-99;for(let i=-5;i<=5;i++){const a=a0+i*.27,x=p.x+cos(a)*3.2,y=p.y+sin(a)*3.2,[u,v]=uv(x,y);let s=-hypot(g.o[0]-x,g.o[1]-y)-.35*abs(kt(a-p.az));for(const q of GR)if(q.druz!==p.druz&&q.rola!='gk'){const d=doOdc(q,p.x,p.y,x,y);if(d<1.7)s-=(1.7-d)*2.8}if(abs(v)>S-1)s-=6;if(abs(u)>H-1.2)s-=4;if(s>bs){bs=s;p.kier=a}}
+    }
+    p.cx=p.x+cos(p.kier)*3;p.cy=p.y+sin(p.kier)*3;p.tempo=nac<3?.98:.86;
+  }
+  // --- bez piłki: wyjście na pozycję albo krycie
+  function wspieraj(p,dt){
+    p.wsp-=dt;if(p.wsp<=0){p.wsp=.55*los(.8,1.2);const k=M.kier[p.druz],[bu]=uv(P.x,P.y);let bs=-99;for(const du of[-3,3,7,11])for(const v of[-7.5,-4,0,4,7.5]){const u=ogr(bu+k*du,-H+5,H-5),[x,y]=xy(u,v),[,on]=najblizszy(x,y,1-p.druz),db=hypot(x-P.x,y-P.y);const s=min(on,5)*.7+min(wolna(P.x,P.y,x,y,p.druz),2.5)*1.1+k*u*.10-hypot(x-p.x,y-p.y)*.16-(db<5?3:0)-(db>17?1.5:0);if(s>bs){bs=s;p.cx=x;p.cy=y}}}
+    p.tempo=.84}
+  function bron(p){
+    const g=wlasna(p.druz),b=wl||P,F=pole(p.druz),inny=F.find(q=>q!==p),dp=hypot(P.x-p.x,P.y-p.y),di=hypot(P.x-inny.x,P.y-inny.y),naciska=inny.ja?(di>2.6||dp<di-1):(dp<di-.4||(p.nac&&dp<di+.8));p.nac=naciska;
+    const doB=(x,y,m)=>{const a=g.o[0]-x,c=g.o[1]-y,l=hypot(a,c)||1;return[x+a/l*m,y+c/l*m]};
+    if(naciska){[p.cx,p.cy]=doB(P.x+(b.vx||0)*.18,P.y+(b.vy||0)*.18,dp>2.5?.9:.25);p.tempo=1}
+    else{const m=pole(1-p.druz).filter(q=>q!==wl).sort((a,c)=>hypot(a.x-g.o[0],a.y-g.o[1])-hypot(c.x-g.o[0],c.y-g.o[1]))[0];const [x,y]=doB(m.x,m.y,2);p.cx=x+(P.x-x)*.22;p.cy=y+(P.y-y)*.22;p.tempo=.88}
+  }
+  // --- bramkarz
+  const chwyc=(p,dl)=>{daj(p);p.trzyma=dl;p.wid=0;p.plan=null;P.vx=P.vy=P.vz=0};
+  function bramkarz(p,dt){
+    const g=wlasna(p.druz),n=g.n,e=g.e,Q=p.Q,db=-((P.x-g.o[0])*n[0]+(P.y-g.o[1])*n[1]),sb=(P.x-g.o[0])*e[0]+(P.y-g.o[1])*e[1],dp=-((p.x-g.o[0])*n[0]+(p.y-g.o[1])*n[1]),sp=(p.x-g.o[0])*e[0]+(p.y-g.o[1])*e[1],na=(o,s)=>[g.o[0]-n[0]*o+e[0]*s,g.o[1]-n[1]*o+e[1]*s];
+    if(p.rzut){const r=p.rzut;r.t+=dt;const q=min(1,r.t/.30),x=r.s0+r.k*r.D*(1-(1-q)**2);[p.x,p.y]=na(r.o,x);p.vx=p.vy=0;p.cx=p.x;p.cy=p.y;if(r.t>1.25)p.rzut=null;return}
+    if(p.trzyma>0){p.trzyma-=dt;[p.cx,p.cy]=na(2.6,ogr(sp,-1,1));p.tempo=.45;if(p.trzyma<=0&&p.kop<0){let b=null,o=-9;for(const m of pole(p.druz)){const w=wolna(p.x,p.y,m.x,m.y,p.druz),[,on]=najblizszy(m.x,m.y,1-p.druz),s=min(w,2)+min(on,5)*.6+(m===ja&&M.prosi>0?3:0);if(s>o){o=s;b=m}}p.trzyma=.2;podajDo(p,b)}return}
+    const vn=P.vx*n[0]+P.vy*n[1],vs=P.vx*e[0]+P.vy*e[1];p.tempo=.8;
+    if(!wl&&vn>5.5&&db>-.2){const t=(db-dp)/vn;if(t>-.05&&t<1.7){const s=sb+vs*t,z=max(P.r,wys()+P.vz*t-4.905*t*t);if(abs(s)<g.w+.55&&z<g.h+.45){p.wid+=dt;if(p.wid>Q.re){const ds=s-sp;[p.cx,p.cy]=na(dp,s);p.tempo=.72;if(abs(ds)>.5&&t<.36){const pr=e[0]*sin(p.az)-e[1]*cos(p.az);p.rzut={t:0,k:sign(ds),str:sign(ds*pr)||1,D:min(Q.nur,max(0,abs(ds)-.45)),s0:sp,o:dp}}}return}}}else p.wid=0;
+    // wyjście do luźnej piłki pod bramką
+    if(!wl&&db>0&&hypot(db,sb)<6){const [x,y,t]=przechwyt(p,Q.v*.9),[r]=najblizszy(P.x,P.y,1-p.druz,q=>q.rola!='gk');if(hypot(x-g.o[0],y-g.o[1])<6&&t<przechwyt(r,5.4)[2]-.05){p.cx=x;p.cy=y;p.tempo=1;return}}
+    const d=hypot(db,sb)||1,o=ogr(.7+d*.06,.8,2.2);[p.cx,p.cy]=na(max(.5,db/d*o),ogr(sb/d*o*1.15,-g.w+.35,g.w-.35));p.tempo=d<14?.7:.45;
+  }
+  // czy bramkarz sięga piłki lecącej w tej klatce
+  function broni(p,dt){
+    const g=wlasna(p.druz),n=g.n,e=g.e,r=(x,y)=>[-((x-p.x)*n[0]+(y-p.y)*n[1]),(x-p.x)*e[0]+(y-p.y)*e[1]],[f1,s1]=r(P.x,P.y),[f0]=r(P.x-P.vx*dt,P.y-P.vy*dt);if(min(abs(f0),abs(f1))>.42&&f0*f1>0)return;const v=hypot(P.vx,P.vy,P.vz),z=wys();
+    if(p.rzut){const q=min(1,p.rzut.t/.3),a=s1*p.rzut.k;if(p.rzut.t>.62||a<-.35||a>.35+.80*q||z>2.0-.3*q)return}else if(abs(s1)>.62||z>2.2)return;
+    if(v>6)M.stat.obrony[p.druz]++;if(v<12||(v<18&&los()<.6)){dzwiek('odbicie',min(1,v/14));chwyc(p,los(.8,1.4)+(p.rzut?1:0));return}
+    const vn=P.vx*n[0]+P.vy*n[1],k=p.rzut?p.rzut.k:sign(s1)||1;P.vx+=-n[0]*vn*1.28+e[0]*k*los(1.5,5);P.vy+=-n[1]*vn*1.28+e[1]*k*los(1.5,5);P.vz=los(.8,3);ost=p.druz;p.cd=.5;dzwiek('odbicie',1)}
+
+  // --- kto ma piłkę: przyjęcie, odbiór, piłka odbita od nóg
+  function przejecia(dt){
+    const z=wys(),v=hypot(P.vx,P.vy,P.vz);
+    if(wl&&!wl.trzyma){for(const q of GR){if(q.druz===wl.druz||q.cd>0||q.rzut)continue;const d=hypot(P.x-q.x,P.y-q.y),dw=hypot(P.x-wl.x,P.y-wl.y);if(d>(q.rola=='gk'?1.15:.95)||z>.8)continue;
+        const l=q.ja?1.5:q.rola=='gk'?4:q.Q.od*(wl.ja?.8:1);if(los()<1-Math.exp(-l*(d<dw?1.7:.7)*dt)){zabierz(q);return}}return}
+    if(wl)return;const x0=P.x-P.vx*dt,y0=P.y-P.vy*dt;let b=null,m=9;
+    for(const q of GR){if(q.cd>0)continue;if(q.rola=='gk'){broni(q,dt);if(wl)return}if(q.rzut)continue;const d=doOdc(q,x0,y0,P.x,P.y),wz=hypot(P.vx-q.vx,P.vy-q.vy),za=(q.ja?1.05:.72)*(wz<9?1:wz<14?.6:0);if(z<.85&&d<za&&d<m){m=d;b=q}else if(d<.30&&z<1.7&&wz>=9){const a=atan2(P.y-q.y,P.x-q.x)+los(-.5,.5);P.vx=cos(a)*v*.32;P.vy=sin(a)*v*.32;P.vz=abs(P.vz)*.4+los(.5,2);q.cd=.3;ost=q.druz;dzwiek('odbicie',min(1,v/16));return}}
+    if(b){if(b.rola=='gk')chwyc(b,los(.7,1.2));else{if(v>5)dzwiek('odbicie',.35);daj(b)}}
+  }
+  function zabierz(q){const s=wl;s.cd=.65;s.plan=null;M.stat.odbiory[q.druz]++;dzwiek('odbicie',.6);if(s===ja)G.moc=-1;if(q.rola=='gk')chwyc(q,los(.7,1.2));else daj(q)}
+  // piłka toczy się przed nogą prowadzącego
+  function prowadz(){
+    const o=wl;if(o.trzyma>0){const [x,y,z]=o.fig.dlonie(o);P.x=x;P.y=y;P.z=z;P.vx=o.vx;P.vy=o.vy;P.vz=0;return}
+    const s=hypot(o.vx,o.vy),a=o.ja?(s>.8?atan2(o.vy,o.vx):G.az):o.az,d=o.ja?(M.plecy?.62+.09*s:1.2+.13*s):.52+.09*s,rytm=1+.12*sin((o.ja?G.krok*2:o.fig.faza*2)),x=o.x+cos(a)*d*rytm,y=o.y+sin(a)*d*rytm;
+    let ax=(x-P.x)*8,ay=(y-P.y)*8;const l=hypot(ax,ay),m=4.5+s*.6;if(l>m){ax*=m/l;ay*=m/l}P.vx=o.vx+ax;P.vy=o.vy+ay;if(P.vz>1)P.vz*=.5;if(hypot(P.x-o.x,P.y-o.y)>2.9||wys()>1.1)pusc()}
+
+  // --- sterowanie gracza (z gracz.js i dotyk.js)
+  const mojaBlisko=()=>wl===ja||(!(wl&&wl.trzyma)&&hypot(P.x-G.x,P.y-G.y)<1.75&&wys()<1.6);
+  M.strzal=m=>{if(M.faza!='gra'&&M.faza!='stop'||!mojaBlisko())return;if(M.faza=='stop'&&st&&(!st.gotowe||st.kto!==ja))return;
+    const g=atak(0),q=(s)=>atan2(g.o[1]+g.e[1]*s-P.y,g.o[0]+g.e[0]*s-P.x);let a=G.az,b=9;for(let s=-g.w+.3;s<=g.w-.3;s+=.1){const r=kt(q(s)-G.az);if(abs(r)<abs(b))b=r}if(abs(b)<(JOY.wl?.16:.09))a+=b*.65; // lekka pomoc: strzał tuż obok słupka ściąga do światła bramki
+    wykop(m,0,a);ja.kop=.10;ja.cd=.4;ost=0;pusc();podDo=null;const d=hypot(g.o[0]-P.x,g.o[1]-P.y);if(abs(b)<.35&&d<26)M.stat.strzaly[0]++;if(M.faza=='stop'){M.faza='gra';st=null}};
+  M.podanie=()=>{if(M.faza!='gra'&&M.faza!='stop'||!mojaBlisko())return;if(M.faza=='stop'&&st&&(!st.gotowe||st.kto!==ja))return;
+    let b=null,o=1.35;for(const m of[kolega,brN]){const r=abs(kt(atan2(m.y-P.y,m.x-P.x)-G.az))+(m===brN?.35:0);if(r<o){o=r;b=m}}
+    if(b){ja.plan=null;podajDo(ja,b);wybij(ja)}else{P.vx=cos(G.az)*10;P.vy=sin(G.az)*10;P.vz=.3;P.ost=.3;ost=0;pusc();dzwiek('kop',.5);if(M.faza=='stop'){M.faza='gra';st=null}}ja.kop=.10;ja.cd=.4};
+  M.wolaj=()=>{M.prosi=2.5;napis('Do mnie!',.9)};
+  M.odbierz=()=>{if(M.faza!='gra'||!wl||wl.druz===0||wl.trzyma||hypot(P.x-G.x,P.y-G.y)>1.9||wys()>.8)return false;if(odbCd>0)return true;odbCd=.7;ja.kop=.05;if(los()<.6)zabierz(ja);return true};
+  M.zmienWidok=()=>{M.plecy=!M.plecy;ja.fig.widac(M.plecy)};
+  M.sprint=(b,dt)=>{if(M.zad&&!b)M.zad=false;const s=b&&!M.zad&&hypot(G.vx,G.vy)>1;M.sila=ogr(M.sila+(s?-dt/7:dt/9),0,1);if(M.sila<=0)M.zad=true;M.tempo=wl===ja?.93:1;return b&&!M.zad};
+  M.maPilke=()=>mojaBlisko();
+
+  // --- przerwy w grze: aut, róg, wybicie
+  function stop(typ,d,u,v){[P.gol]=[0];M.faza='stop';pusc();const F=pole(d),[x,y]=xy(u,v),k=F.map(q=>hypot(q.x-x,q.y-y));st={typ,d,x,y,t:0,gotowe:false,kto:d===0?(k[0]<k[1]+4?ja:kolega):(k[0]<k[1]?r1:r2),czeka:0};napis(typ=='aut'?(d?'Aut dla rywali':'Aut, nasza piłka'):(d?'Róg dla rywali':'Róg dla nas'),1.7);typ=='aut'?M.stat.auty++:M.stat.rogi++}
+  function wznow(dt){st.t+=dt;if(!st.gotowe){if(st.t<.9)return;P.x=st.x;P.y=st.y;P.z=ziemia(P.x,P.y)+P.r;P.vx=P.vy=P.vz=0;P.ost=.2;st.gotowe=true}
+    P.x=st.x;P.y=st.y;P.vx=P.vy=0;const p=st.kto,d=hypot(p.x-st.x,p.y-st.y);if(p.ja){if(d<.9&&st.t>1.1){M.faza='gra';daj(ja);st=null}else if(st.t>9){st.kto=kolega}return}
+    if(d<.95&&p.kop<0){st.czeka+=dt;if(st.czeka>.55){const F=pole(p.druz).filter(q=>q!==p),g=atak(p.druz);podajDo(p,F[0]);if(st.typ=='rog'){const c=p.plan;c.x=F[0].x*.6+(g.o[0]-g.n[0]*3.5)*.4;c.y=F[0].y*.6+(g.o[1]-g.n[1]*3.5)*.4;c.z=.9;c.v=12.5}}}}
+  function sprawdz(){
+    if(P.gol){P.gol=0;if(M.faza=='gra'||M.faza=='stop'){const d=P.w===atak(0)?0:1;M.wynik[d]++;wynik();M.faza='gol';tF=2.7;kto=1-d;pusc();el('gol').classList.add('widac');napis(`${d?'Gol dla rywali':'Gol dla nas'}: ${M.wynik[0]} : ${M.wynik[1]}`,2.4);for(const q of GR){q.radosc=q.druz===d;q.zal=q.druz!==d;q.plan=null}dzwiek('siatka',.8)}return}
+    if(M.faza!='gra'||(wl&&wl.trzyma))return;const [u,v]=uv(P.x,P.y);
+    if(abs(u)>H+.55){const wsch=u>0?1:-1,br=M.kier[0]===wsch?1:0;if(ost===br)stop('rog',1-br,wsch*(H-.3),(sign(v)||1)*(S-.3));else{const p=br?brO:brN;napis(br?'Wybicie rywali':'Nasze wybicie',1.4);M.faza='wybicie';tF=.8;st={p};pusc()}}
+    else if(abs(v)>S+.12)stop('aut',1-ost,ogr(u,-H+1,H-1),sign(v)*(S-.05));
+  }
+
+  // --- jedna klatka meczu (przed krokiem gracza i piłki)
+  M.krok=dt=>{
+    if(!M.trwa)return;nap-=dt;if(nap<=0)el('napis').classList.remove('widac');odbCd-=dt;M.prosi-=dt;podT-=dt;if(podT<=0)podDo=null;ja.az=hypot(G.vx,G.vy)>.8?atan2(G.vy,G.vx):G.az;ja.stoi=hypot(G.vx,G.vy)<.4?ja.stoi+dt:0;P.ost=max(P.ost,.1);
+    for(const p of GR){p.cd-=dt;if(p.kop>=0){p.kop+=dt;if(p.plan&&p.kop>.13)wybij(p);if(p.kop>.46)p.kop=-1}}
+    sprawdz();if(M.faza=='gra'||M.faza=='stop')M.czas=max(0,M.czas-dt);
+    if(M.faza=='gra'){if(M.czas<=0){M.faza='koniec';tF=1.6;napis('Koniec meczu!',2);pusc()}else if(M.polowa==1&&M.czas<=M.dl/2&&!(wl===null&&hypot(P.vx,P.vy)>8)){M.faza='przerwa';tF=2.2;napis('Połowa! Zmiana stron',2.2);pusc()}}
+    if(M.faza=='start'){tF-=dt;P.vx=P.vy=0;if(tF<=0)M.faza='gra'}
+    else if(M.faza=='stop')wznow(dt);
+    else if(M.faza=='wybicie'){tF-=dt;if(tF<=0){M.faza='gra';chwyc(st.p,1);st=null}}
+    else if(M.faza=='gol'||M.faza=='przerwa'){tF-=dt;if(tF<.35)el('mrok').classList.add('widac');if(tF<=0){el('gol').classList.remove('widac');if(M.faza=='przerwa'){M.polowa=2;M.kier=M.kier.map(k=>-k);ustaw(1);napis('Druga połowa: gramy na drugą bramkę',2.2)}else ustaw(kto);el('mrok').classList.remove('widac')}}
+    else if(M.faza=='koniec'){tF-=dt;if(tF<=0){M.trwa=false;M.koniec=true}}
+    const gra=M.faza=='gra';if(gra){przejecia(dt);for(const d of[0,1]){let b=null,m=99;for(const p of pole(d)){let t=przechwyt(p,p.ja?5.2:p.Q.v)[2];if(p.ja&&ja.stoi>1.2)t+=3;if(goni[d]===p)t-=.25;if(podDo===p)t-=.6;if(t<m){m=t;b=p}}goni[d]=b}}
+    // decyzje
+    for(const p of BOTY){
+      if(p.rola=='gk'){if(M.faza=='wybicie'&&st.p===p){p.cx=wlasna(p.druz).o[0]-wlasna(p.druz).n[0]*1.6;p.cy=wlasna(p.druz).o[1]-wlasna(p.druz).n[1]*1.6;p.tempo=.7}else bramkarz(p,dt)}
+      else if(st&&st.kto===p){const [u,v]=uv(st.x,st.y),[x,y]=xy(u+(st.typ=='rog'?sign(u)*.45:0),v+sign(v)*.45);p.cx=x;p.cy=y;p.tempo=.9}
+      else if(!gra&&M.faza!='stop'){p.cx=p.x;p.cy=p.y;if(M.faza=='wybicie'){const [u,v]=uv(p.x,p.y);[p.cx,p.cy]=xy(u*.6,v);p.tempo=.6}}
+      else if(wl===p)zPilka(p,dt);
+      else if(!wl&&gra&&goni[p.druz]===p){[p.cx,p.cy]=przechwyt(p,p.Q.v);p.tempo=1}
+      else if(wl?wl.druz===p.druz:st?st.d===p.druz:ost===p.druz)wspieraj(p,dt);else bron(p);
+      if((st&&st.x!==undefined&&st.d!==p.druz)||(wl&&wl.trzyma&&wl.druz!==p.druz&&p.rola!='gk')){const x=st?st.x:wl.x,y=st?st.y:wl.y,a=p.cx-x,b=p.cy-y,l=hypot(a,b)||1,R=st?3.2:6;if(l<R){p.cx=x+a/l*R;p.cy=y+b/l*R}} // odstęp od piłki stojącej i od bramkarza
+    }
+    // ruch
+    for(const p of BOTY){if(p.rzut)continue;const [cu,cv]=uv(p.cx,p.cy);[p.cx,p.cy]=xy(ogr(cu,-H-.8,H+.8),ogr(cv,-S-1.2,S+1.2));const a=p.cx-p.x,b=p.cy-p.y,d=hypot(a,b),v=min(p.Q.v*p.tempo*(wl===p?.92:1),d*3.2),tx=d>.05?a/d*v:0,ty=d>.05?b/d*v:0;let ax=tx-p.vx,ay=ty-p.vy;const l=hypot(ax,ay),m=13*dt;if(l>m){ax*=m/l;ay*=m/l}p.vx+=ax;p.vy+=ay;p.x+=p.vx*dt;p.y+=p.vy*dt;przeszkody(p,ziemia(p.x,p.y));
+      const s=hypot(p.vx,p.vy),przodem=p.rola=='gk'?(p.trzyma?atan2(-wlasna(p.druz).n[1],-wlasna(p.druz).n[0]):atan2(P.y-p.y,P.x-p.x)):p.plan?atan2(p.plan.y-p.y,p.plan.x-p.x):s>1.3?atan2(p.vy,p.vx):atan2(P.y-p.y,P.x-p.x);p.az+=kt(przodem-p.az)*(1-Math.exp(-dt*(p.plan?22:9)))}
+    for(let i=0;i<GR.length;i++)for(let j=i+1;j<GR.length;j++){const a=GR[i],b=GR[j],x=b.x-a.x,y=b.y-a.y,d=hypot(x,y);if(d<.58&&d>1e-4){const k=(.58-d)/d,w=a.ja?.25:.5;a.x-=x*k*w;a.y-=y*k*w;b.x+=x*k*(1-w);b.y+=y*k*(1-w)}}
+    if(wl&&M.trwa)prowadz();
+  };
+  // --- rysowanie postaci i strzałek
+  M.rysuj=dt=>{if(!linie.visible)return;const oko=[P.x,P.y,P.z];for(const p of GR){if(p.ja&&!M.plecy)continue;p.fig.rysuj(dt,{x:p.x,y:p.y,az:p.az,vx:p.vx,vy:p.vy,oko,kop:p.kop,gotow:p.rola=='gk'&&!p.trzyma&&hypot(P.x-p.x,P.y-p.y)<16,trzyma:p.trzyma>0,radosc:p.radosc,zal:p.zal,rzut:p.rzut?{q:p.rzut.t/.3,str:p.rzut.str,wst:ogr((p.rzut.t-.75)/.5,0,1)}:null})}};
+  const w3=new T.Vector3();
+  M.hud=(kam,w,h)=>{
+    const c=Math.ceil(M.czas);el('zegar').textContent=`${c/60|0}:${String(c%60).padStart(2,'0')}`;el('sila').firstElementChild.style.width=M.sila*100+'%';el('sila').classList.toggle('pusta',!!M.zad);
+    const zn=el('kol'),wi=w3.copy(V(kolega.x,kolega.y,ziemia(kolega.x,kolega.y)+2.15)).project(kam);if(wi.z<1&&abs(wi.x)<1&&abs(wi.y)<1){zn.style.display='block';zn.style.transform=`translate(${(wi.x+1)/2*w}px,${(1-wi.y)/2*h}px)`;zn.classList.toggle('ma',wl===kolega)}else zn.style.display='none';
+    const sz=el('szuk'),a=kt(atan2(P.y-G.y,P.x-G.x)-G.az),d=hypot(P.x-G.x,P.y-G.y),pol=Math.atan(Math.tan(kam.fov*PI/360)*kam.aspect);if(wl!==ja&&d>1.5&&abs(a)>pol*.92){sz.style.display='block';sz.style.transform=`rotate(${-a}rad)`}else sz.style.display='none'};
+  return M;
+}

@@ -4,7 +4,9 @@ export const G={x:-13.8,y:15.6,z:0,vz:0,az:-.36,poch:-.03,vx:0,vy:0,krok:0,moc:-
 export const P={x:-9.5,y:12.4,z:.3,vx:0,vy:0,vz:0,r:.11,ost:0,gole:0};
 // gałka z telefonu (dotyk.js): f do przodu, b w prawo, -1..1; patrzy = drugi palec obraca widok
 export const JOY={wl:false,f:0,b:0,patrzy:false,cisza:0};
-const kl={};let ac=null;export const glos=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()};export const zasieg=()=>JOY.wl?2.4:1.7;
+// gdy trwa mecz, siedzi tu obiekt z mecz.js i to on decyduje o piłce, tempie i podaniach; przy spacerze null
+export const TRYB={mecz:null};
+const kl={};let ac=null;export const glos=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()};export const kontekst=()=>ac;export const zasieg=()=>JOY.wl?2.4:1.7;
 export function dzwiek(typ,s=1){if(!ac)return;const t=ac.currentTime,o=ac.createGain();o.connect(ac.destination);
   const osc=(f0,f1,d,v,ty='sine')=>{const a=ac.createOscillator(),g=ac.createGain();a.type=ty;a.frequency.setValueAtTime(f0,t);a.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v*s,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);a.connect(g);g.connect(o);a.start(t);a.stop(t+d)};
   const szum=(d,f,v)=>{const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*(1-i/n);const a=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();a.buffer=b;l.type='lowpass';l.frequency.value=f;g.gain.value=v*s;a.connect(l);l.connect(g);g.connect(o);a.start(t)};
@@ -12,11 +14,12 @@ export function dzwiek(typ,s=1){if(!ac)return;const t=ac.currentTime,o=ac.create
 export function sterowanie(el,naStart){
   addEventListener('keydown',e=>{kl[e.code]=1;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>kl[e.code]=0);addEventListener('blur',()=>{for(const k in kl)kl[k]=0});
   addEventListener('mousemove',e=>{if(document.pointerLockElement!==el)return;const mx=Math.max(-90,Math.min(90,e.movementX)),my=Math.max(-90,Math.min(90,e.movementY));G.az-=mx*.0021;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-my*.0021))});
-  addEventListener('mousedown',e=>{if(document.pointerLockElement===el){if(e.button==0)G.moc=0;if(e.button==2)kop(.38,.75)}});addEventListener('mouseup',e=>{if(e.button==0&&G.moc>=0){kop(G.moc);G.moc=-1}});addEventListener('contextmenu',e=>e.preventDefault());
-  addEventListener('keydown',e=>{if(e.code=='KeyR')podaj()});
+  addEventListener('mousedown',e=>{if(document.pointerLockElement===el){if(e.button==0&&!(TRYB.mecz&&TRYB.mecz.odbierz()))G.moc=0;if(e.button==2)TRYB.mecz?TRYB.mecz.podanie():kop(.38,.75)}});addEventListener('mouseup',e=>{if(e.button==0&&G.moc>=0){kop(G.moc);G.moc=-1}});addEventListener('contextmenu',e=>e.preventDefault());
+  addEventListener('keydown',e=>{const M=TRYB.mecz;if(e.repeat||document.pointerLockElement!==el)return;if(!M){if(e.code=='KeyR')podaj()}else if(e.code=='KeyE')M.podanie();else if(e.code=='KeyQ')M.wolaj();else if(e.code=='KeyC')M.zmienWidok()});
   return ()=>{glos();const p=el.requestPointerLock();p&&p.catch&&p.catch(()=>{});naStart()}}
 export function podaj(o=1.1){P.x=G.x+Math.cos(G.az)*o;P.y=G.y+Math.sin(G.az)*o;P.z=ziemia(P.x,P.y)+.4;P.vx=P.vy=P.vz=0;P.ost=0}
-export function kop(m,lob=0){const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy);if(d>zasieg()||P.z-ziemia(P.x,P.y)>1.5)return;const v=5+22*m,w=JOY.wl?.07+.15*m+Math.max(0,G.poch)*1.05+lob*.55:Math.max(.04,G.poch*1.05+.16+.18*m+lob*.55);P.vx=Math.cos(G.az)*Math.cos(w)*v+G.vx*.35;P.vy=Math.sin(G.az)*Math.cos(w)*v+G.vy*.35;P.vz=Math.sin(w)*v;P.ost=.35;dzwiek('kop',.5+.5*m)}
+export function kop(m,lob=0){if(TRYB.mecz){TRYB.mecz.strzal(m);return}const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy);if(d>zasieg()||P.z-ziemia(P.x,P.y)>1.5)return;wykop(m,lob)}
+export function wykop(m,lob=0,az=G.az){const v=5+22*m,w=JOY.wl?.07+.15*m+Math.max(0,G.poch)*1.05+lob*.55:Math.max(.04,G.poch*1.05+.16+.18*m+lob*.55);P.vx=Math.cos(az)*Math.cos(w)*v+G.vx*.35;P.vy=Math.sin(az)*Math.cos(w)*v+G.vy*.35;P.vz=Math.sin(w)*v;P.ost=.35;dzwiek('kop',.5+.5*m)}
 function pudla(x,y,r,z,f){for(const k of KOLIZJE){if(z>k.z1)continue;const dx=x-k.x,dy=y-k.y,u=dx*k.c+dy*k.s,v=-dx*k.s+dy*k.c,a=k.dl/2+r,b=k.gl/2+r;if(Math.abs(u)<a&&Math.abs(v)<b){const pu=a-Math.abs(u),pv=b-Math.abs(v);const nu=pu<pv?Math.sign(u)||1:0,nv=pu<pv?0:Math.sign(v)||1,g=Math.min(pu,pv);f(nu*k.c-nv*k.s,nu*k.s+nv*k.c,g)}}}
 function najblizej(p,a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];let t=((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1]+(p[2]-a[2])*d[2])/L;t=Math.max(0,Math.min(1,t));return[a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t]}
 // teren gry: budki na północy, chodnik przed blokiem 8 na południu, 5 m za wschodnią bramką (przed ulicą), skarpa przedszkola na zachodzie
@@ -27,12 +30,14 @@ function prowadzWzrok(dt){
   if(JOY.patrzy){JOY.cisza=0;return}JOY.cisza+=dt;G.az-=JOY.b*Math.abs(JOY.b)*1.9*dt;if(JOY.cisza<.6)return;
   const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy),przed=(dx*Math.cos(G.az)+dy*Math.sin(G.az))>.3*d,idzie=Math.hypot(G.vx,G.vy)>.6;
   const cel=d<3&&przed?-.34:idzie?-.04:null;if(cel!==null)G.poch+=(cel-G.poch)*(1-Math.exp(-dt*2.2))}
+// wypycha postać ze ścian, aut, słupków i drzew
+export function przeszkody(o,z){pudla(o.x,o.y,.32,z+1,(nx,ny,g)=>{o.x+=nx*g;o.y+=ny*g});for(const [a,e,r] of SLUPKI){if(Math.min(a[2],e[2])>z+1.75)continue;const dx=o.x-a[0],dy=o.y-a[1],d=Math.hypot(dx,dy);if(d<r+.27&&d>1e-6&&Math.abs(a[0]-e[0])+Math.abs(a[1]-e[1])<.4){o.x=a[0]+dx/d*(r+.27);o.y=a[1]+dy/d*(r+.27)}}}
 export function krok(dt,gra){
   // gracz
-  if(gra&&JOY.wl)prowadzWzrok(dt);const jm=Math.min(1,Math.hypot(JOY.f,JOY.b)),jv=jm<.75?jm/.75*3.3:3.3+(jm-.75)/.25*2.8;
-  const bieg=JOY.wl?jv>4.4:kl.ShiftLeft||kl.ShiftRight,c=Math.cos(G.az),s=Math.sin(G.az);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?jv*Math.min(1,n/jm):bieg?6.1:3.1)*(f<0?.7:1);f/=n;b/=n;if(!gra){f=b=0}
+  if(gra&&JOY.wl)prowadzWzrok(dt);const jm=Math.min(1,Math.hypot(JOY.f,JOY.b)),M=TRYB.mecz,jw=M?4.3:3.3,jv=jm<.75?jm/.75*jw:jw+(jm-.75)/.25*(6.1-jw);
+  let bieg=JOY.wl?jv>jw+.3:kl.ShiftLeft||kl.ShiftRight;if(M)bieg=M.sprint(bieg,dt);const c=Math.cos(G.az),s=Math.sin(G.az);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?(M&&!bieg?Math.min(jw,jv):jv)*Math.min(1,n/jm):bieg?6.1:M?4.3:3.1)*(f<0?.7:1)*(M?M.tempo:1);f/=n;b/=n;if(!gra){f=b=0}
   const tx=(c*f+s*b)*v,ty=(s*f-c*b)*v,k=1-Math.exp(-dt*9);G.vx+=(tx-G.vx)*k;G.vy+=(ty-G.vy)*k;G.vx=hamuj(G.vx,TEREN.x1-G.x);G.vx=-hamuj(-G.vx,G.x-TEREN.x0);G.vy=hamuj(G.vy,TEREN.y1-G.y);G.vy=-hamuj(-G.vy,G.y-TEREN.y0);G.x+=G.vx*dt;G.y+=G.vy*dt;
-  pudla(G.x,G.y,.32,G.z+1,(nx,ny,g)=>{G.x+=nx*g;G.y+=ny*g});for(const [a,e,r] of SLUPKI){if(Math.min(a[2],e[2])>G.z+1.75)continue;const m=[(a[0]),(a[1])],dx=G.x-m[0],dy=G.y-m[1],d=Math.hypot(dx,dy);if(d<r+.27&&Math.abs(a[0]-e[0])+Math.abs(a[1]-e[1])<.4){G.x=m[0]+dx/d*(r+.27);G.y=m[1]+dy/d*(r+.27)}}
+  przeszkody(G,G.z);
   G.x=Math.max(TEREN.x0,Math.min(TEREN.x1,G.x));G.y=Math.max(TEREN.y0,Math.min(TEREN.y1,G.y));
   const zg=ziemia(G.x,G.y);G.vz-=9.81*dt;if(gra&&kl.Space&&G.z<=zg+.02)G.vz=3.3;G.z+=G.vz*dt;if(G.z<zg){G.z=zg;G.vz=0}
   const sp=Math.hypot(G.vx,G.vy),kr0=G.krok;G.krok+=sp*dt*(bieg?1.35:1.75);if((kr0/Math.PI|0)!==(G.krok/Math.PI|0)&&sp>1&&G.z<=zg+.05)dzwiek('krok');if(G.moc>=0)G.moc=Math.min(1,G.moc+dt/.85);
@@ -40,9 +45,9 @@ export function krok(dt,gra){
   P.ost=Math.max(0,P.ost-dt);let nn=Math.ceil(dt/.004),h=dt/nn;for(let i=0;i<nn;i++)pilka(h);
   // piłka poza terenem: gdy zwolni albo poleci za daleko, ktoś ją odkopuje z najbliższego miejsca na krawędzi
   { const wx=Math.max(TEREN.x0-P.x,P.x-TEREN.x1,0),wy=Math.max(TEREN.y0-P.y,P.y-TEREN.y1,0),w=Math.hypot(wx,wy);P.poza=w>.3?(P.poza||0)+dt:0;
-    if(w>.3&&((P.poza>1.2&&Math.hypot(P.vx,P.vy,P.vz)<1.2)||P.poza>5||w>22)){const x=Math.max(TEREN.x0+1,Math.min(TEREN.x1-1,P.x)),y=Math.max(TEREN.y0+1,Math.min(TEREN.y1-1,P.y)),cx=-4-x,cy=-3-y,l=Math.hypot(cx,cy)||1;P.x=x;P.y=y;P.z=ziemia(x,y)+.35;P.vx=cx/l*7.5;P.vy=cy/l*7.5;P.vz=2.6;P.ost=.2;P.poza=0;dzwiek('kop',.35)} }
+    if(!M&&w>.3&&((P.poza>1.2&&Math.hypot(P.vx,P.vy,P.vz)<1.2)||P.poza>5||w>22)){const x=Math.max(TEREN.x0+1,Math.min(TEREN.x1-1,P.x)),y=Math.max(TEREN.y0+1,Math.min(TEREN.y1-1,P.y)),cx=-4-x,cy=-3-y,l=Math.hypot(cx,cy)||1;P.x=x;P.y=y;P.z=ziemia(x,y)+.35;P.vx=cx/l*7.5;P.vy=cy/l*7.5;P.vz=2.6;P.ost=.2;P.poza=0;dzwiek('kop',.35)} }
   const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy);
-  if(d<.52&&P.z-G.z<1.7&&P.ost<=0){const nx=dx/(d||1),ny=dy/(d||1),vr=(P.vx-G.vx)*nx+(P.vy-G.vy)*ny;P.x=G.x+nx*.52;P.y=G.y+ny*.52;if(vr<0){const wej=sp>1?1.28:.25;P.vx+=-vr*nx*wej;P.vy+=-vr*ny*wej;if(sp>1){const kx=c*.55+nx*.45,ky=s*.55+ny*.45;P.vx=P.vx*.4+kx*sp*1.32*.6;P.vy=P.vy*.4+ky*sp*1.32*.6}if(-vr>2)dzwiek('odbicie',Math.min(1,-vr/12))}}
+  if(!M&&d<.52&&P.z-G.z<1.7&&P.ost<=0){const nx=dx/(d||1),ny=dy/(d||1),vr=(P.vx-G.vx)*nx+(P.vy-G.vy)*ny;P.x=G.x+nx*.52;P.y=G.y+ny*.52;if(vr<0){const wej=sp>1?1.28:.25;P.vx+=-vr*nx*wej;P.vy+=-vr*ny*wej;if(sp>1){const kx=c*.55+nx*.45,ky=s*.55+ny*.45;P.vx=P.vx*.4+kx*sp*1.32*.6;P.vy=P.vy*.4+ky*sp*1.32*.6}if(-vr>2)dzwiek('odbicie',Math.min(1,-vr/12))}}
 }
 function odbij(nx,ny,nz,rest,tar=.08){const vn=P.vx*nx+P.vy*ny+P.vz*nz;if(vn>=0)return 0;P.vx-=(1+rest)*vn*nx;P.vy-=(1+rest)*vn*ny;P.vz-=(1+rest)*vn*nz;P.vx*=1-tar;P.vy*=1-tar;return -vn}
 function pilka(h){
