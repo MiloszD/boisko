@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Boisko na Błoniach, 2004</title>
+<meta name="claude:search" content="Gra 3D w przeglądarce: spacer z piłką po osiedlowym boisku na Błoniach w Lublinie, takim jak w kwietniu 2004. Widok z oczu gracza, bloki, budki, auta z epoki, strzały na dwie bramki i licznik goli. Działa na komputerze (klawiatura i mysz) i na telefonie (gałka i przyciski na ekranie).">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#cfc6c6;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#fff}
+#gra{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 7vh 6vw;background:linear-gradient(0deg,rgba(18,22,14,.82),rgba(18,22,14,.15) 55%,rgba(18,22,14,0));transition:opacity .35s}
+#start.ukryj{opacity:0;pointer-events:none}
+h1{font-size:clamp(34px,6vw,76px);line-height:1;margin:0;font-weight:700;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+#data{margin:.5em 0 1.3em;font-size:18px;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#graj{align-self:flex-start;font-family:inherit;font-size:19px;font-weight:600;line-height:1;padding:.85em 1.7em;border:0;border-radius:4px;background:#b7322c;color:#fff;cursor:pointer;opacity:.45;pointer-events:none}
+.gotowe #graj{opacity:1;pointer-events:auto}#graj:hover{background:#cc3d35}#graj:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#jak,#jakt{margin-top:1.5em;display:flex;flex-wrap:wrap;gap:.35em 1.9em;font-size:15px;opacity:.94}#jak b,#jakt b{font-weight:600;background:rgba(255,255,255,.18);padding:.1em .5em;border-radius:3px;margin-right:.35em}
+#hud{position:fixed;inset:0;pointer-events:none}#hud.ukryj{display:none}
+#krop{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 3px rgba(0,0,0,.6)}
+#moc{position:absolute;left:50%;bottom:7vh;width:200px;height:7px;margin-left:-100px;border-radius:4px;background:rgba(0,0,0,.28);overflow:hidden}#moc i{display:block;height:100%;width:0;background:#f0c24a}
+#wynik{position:absolute;right:26px;top:18px;font-size:19px;text-shadow:0 1px 6px rgba(0,0,0,.7)}#wynik b{font-size:30px;margin-left:.3em}
+#gol{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(60px,12vw,150px);font-weight:800;opacity:0;transform:scale(.8);transition:.25s;text-shadow:0 4px 30px rgba(0,0,0,.5)}#gol.widac{opacity:1;transform:none}
+.tel{display:none!important}.dotyk .tel{display:flex!important}.dotyk .mysz,.dotyk #moc{display:none!important}
+#dotyk{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none}.dotyk #dotyk{display:block}
+.dotyk,.dotyk *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#galka{position:absolute;left:calc(env(safe-area-inset-left) + 98px);top:calc(100% - env(safe-area-inset-bottom) - 98px);width:132px;height:132px;margin:-66px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,24,16,.16);pointer-events:none;opacity:.7}#galka.trzyma{opacity:1}
+#galka i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.72)}
+#dotyk button{position:absolute;padding:0;border:0;border-radius:50%;font:600 14px/1 inherit;font-family:inherit;color:#fff;background:rgba(20,24,16,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);touch-action:none;transition:opacity .2s}#dotyk button:active,#bStrzal.trzyma{background-color:rgba(20,24,16,.75)}
+#dotyk #bStrzal{right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:96px;height:96px;font-size:18px;background:radial-gradient(circle,#b7322c 0 60%,transparent 61%),conic-gradient(#f0c24a calc(var(--m,0)*360deg),rgba(20,24,16,.5) 0)}
+#dotyk #bLob{right:calc(env(safe-area-inset-right) + 132px);bottom:calc(env(safe-area-inset-bottom) + 22px);width:74px;height:74px}
+#dotyk #bPilka{right:calc(env(safe-area-inset-right) + 36px);bottom:calc(env(safe-area-inset-bottom) + 138px);width:74px;height:74px}
+.daleko #bStrzal,.daleko #bLob{opacity:.6}
+#dotyk #bPauza{left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 12px);width:46px;height:46px}#bPauza::before{content:"";display:block;width:5px;height:16px;margin:auto;border:solid #fff;border-width:0 5px}
+.dotyk #wynik{right:calc(env(safe-area-inset-right) + 20px);top:calc(env(safe-area-inset-top) + 12px)}
+.dotyk #start{padding:0 calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px)}
+#obroc{margin-top:.9em;font-size:15px;opacity:.94}@media(orientation:landscape){#obroc{display:none!important}}@media(max-height:460px){.dotyk #data{margin:.3em 0 .8em;font-size:16px}.dotyk #jak,.dotyk #jakt{margin-top:.9em}}
+</style></head><body><canvas id="gra"></canvas>
+<div id="hud" class="ukryj"><div id="krop"></div><div id="moc"><i></i></div><div id="wynik">Gole <b id="gole">0</b></div><div id="gol">GOL!</div>
+<div id="dotyk"><div id="galka"><i></i></div><button id="bPauza" aria-label="Przerwa"></button><button id="bPilka">Piłka</button><button id="bLob">Podcinka</button><button id="bStrzal">Strzał</button></div></div>
+<div id="start"><h1>Boisko na Błoniach</h1><div id="data">Lublin, wtorek 27 kwietnia 2004, kwadrans po dziewiętnastej</div><button id="graj">Wczytuję…</button>
+<div id="jak" class="mysz"><span><b>W A S D</b>chodzenie</span><span><b>Shift</b>bieg</span><span><b>mysz</b>rozglądanie</span><span><b>lewy przycisk</b>strzał, przytrzymaj dla mocy</span><span><b>prawy przycisk</b>podcinka</span><span><b>R</b>piłka do nogi</span><span><b>F</b>wygląd starego aparatu</span><span><b>Esc</b>przerwa</span></div>
+<div id="jakt" class="tel"><span><b>lewy kciuk</b>chodzenie, dalej od środka: bieg</span><span><b>prawy kciuk</b>rozglądanie</span><span><b>Strzał</b>przytrzymaj dla mocy</span><span><b>Piłka</b>wraca do nogi</span></div><div id="obroc" class="tel">Obróć telefon poziomo, zobaczysz więcej osiedla.</div></div>
+<script>addEventListener('error',e=>{const s=document.getElementById('start');if(e.message&&!s.classList.contains('gotowe'))document.getElementById('graj').textContent='Nie działa w tej przeglądarce, otwórz w Chrome albo Safari'})</script>
+<script>window.ZASOBY={"b8e": "tex/b8e.webp", "b8e_s.png": "tex/b8e_s.webp", "b8w": "tex/b8w.webp", "b8w_s.png": "tex/b8w_s.webp", "bloki_sw.png": "tex/bloki_sw.webp", "budka1": "tex/budka1.webp", "budka1b": "tex/budka1b.webp", "budka2": "tex/budka2.webp", "budka3": "tex/budka3.webp", "budka4": "tex/budka4.webp", "droga": "tex/droga.webp", "graf_biel": "tex/graf_biel.webp", "grunt": "tex/grunt.webp", "kiosk": "tex/kiosk.webp", "p1_przod": "tex/p1_przod.webp", "p1_tyl": "tex/p1_tyl.webp", "p1_tyl_s.png": "tex/p1_tyl_s.webp", "p2_przod": "tex/p2_przod.webp", "p2_tyl": "tex/p2_tyl.webp", "p2_tyl_s.png": "tex/p2_tyl_s.webp", "p_bok": "tex/p_bok.webp", "paw_e": "tex/paw_e.webp", "paw_n": "tex/paw_n.webp", "piach": "tex/piach.webp", "pn_a": "tex/pn_a.webp", "pn_b": "tex/pn_b.webp", "przed_l": "tex/przed_l.webp", "przed_n": "tex/przed_n.webp", "przed_s": "tex/przed_s.webp", "rozowy.png": "tex/rozowy.webp", "slup0": "tex/slup0.webp", "slup1": "tex/slup1.webp", "slup2": "tex/slup2.webp", "slup3": "tex/slup3.webp", "szczyt": "tex/szczyt.webp", "szyld": "tex/szyld.webp", "trawa": "tex/trawa.webp", "wiez": "tex/wiez.webp", "wiezowiec.png": "tex/wiezowiec.webp", "zuk": "tex/zuk.webp"}</script>
+<script type="module" src="js/main.js"></script></body></html>
