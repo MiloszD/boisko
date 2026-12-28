@@ -1,11 +1,17 @@
 // pom.js: pomocnicze: układ świata (x wschód, y północ, z góra) -> three (x, z, -y), zbieranie geometrii, materiały
 import * as T from '../lib/three.module.min.js';
 export {T};
+// telefon ma mało pamięci: mniejsze tekstury aut i mapa cieni. OSZCZ: poprzednim razem przeglądarka zamknęła grę w trakcie, więc startujemy w najlżejszym trybie
+export const TELEFON=matchMedia('(pointer:coarse)').matches||/[?&]dotyk/.test(location.search);
+export const OSZCZ=(()=>{try{const l=localStorage;if(l.getItem('boisko-gra')){l.setItem('boisko-oszcz','1');l.removeItem('boisko-gra')}return TELEFON&&(l.getItem('boisko-oszcz')=='1'||/[?&]oszcz/.test(location.search))}catch(e){return false}})();
+export const wTrakcie=t=>{try{t?localStorage.setItem('boisko-gra','1'):localStorage.removeItem('boisko-gra')}catch(e){}};
+// płótno po wysłaniu do karty graficznej jest już niepotrzebne: oddaje pamięć
+export const pamiec={plotna:0,razem:0};export const oddaj=(t,c)=>{const b=c.width*c.height*4;pamiec.plotna+=b;pamiec.razem+=b;t.onUpdate=()=>{t.onUpdate=null;pamiec.plotna-=b;c.width=c.height=1};return t};
 export const V=(x,y,z=0)=>new T.Vector3(x,z,-y);
 let _z=7; export const los=(a=1,b)=>{_z=(_z*16807)%2147483647; const r=_z/2147483647; return b===undefined?r*a:a+r*(b-a)}; export const ziarno=s=>{_z=s};
 const ladowarka=new T.TextureLoader(); export const postep={n:0,gotowe:0};
 export function tex(nazwa,powt){ postep.n++; const t=ladowarka.load((window.ZASOBY&&window.ZASOBY[nazwa])||`tex/${nazwa}${nazwa.includes('.')?'':'.jpg'}`,()=>postep.gotowe++,undefined,()=>{postep.gotowe++;console.error('brak',nazwa)}); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; if(powt)t.wrapS=t.wrapT=T.RepeatWrapping; return t}
-export function plotno(w,h,f,opc={}){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(!opc.dane)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(opc.powt)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+export function plotno(w,h,f,opc={}){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=oddaj(new T.CanvasTexture(c),c);if(!opc.dane)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(opc.powt)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 export const mat=(o)=>new T.MeshLambertMaterial(o);
 // --- zbieranie czworokątów: jeden obiekt na materiał
 export class Siatka{

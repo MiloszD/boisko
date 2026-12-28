@@ -1,5 +1,5 @@
 // auta.js: auta z parkingu 2004: gładkie nadwozia z przekrojów, detale malowane na teksturze, prawdziwy bok Żuka ze zdjęcia
-import {T,V,Siatka,mat,tex,plotno,los,ziarno,hex} from './pom.js'; import {ziemia} from './teren.js'; import {U} from '../uklad.js'; import {kol} from './budynki.js'; import {odbija} from './odbicia.js';
+import {T,V,Siatka,TELEFON,OSZCZ,oddaj,mat,tex,plotno,los,ziarno,hex} from './pom.js'; import {ziemia} from './teren.js'; import {U} from '../uklad.js'; import {kol} from './budynki.js'; import {odbija} from './odbicia.js';
 // l długość, s szerokość, h wysokość, zm linia okien, mp/mt maska przód/przy szybie, sb podstawa szyby, dp/dt dach przód/tył, tb podstawa tylnej szyby, kl klapa, ro rozstaw osi, pz zwis przedni, sl słupki
 const T_={
  uno:{l:3.64,s:1.55,h:1.41,zm:.90,mp:.74,mt:.89,sb:.98,dp:.40,dt:-1.46,tb:-1.72,kl:.93,ro:2.36,pz:.74,sl:[-.36],prz:'uno',tyl:'pion',zd:'cz',ka:.6},
@@ -22,7 +22,7 @@ const gladz=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function lam(p,n=2){for(let k=0;k<n;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const [a,b]=[p[i],p[i+1]];q.push([a[0]*.8+b[0]*.2,a[1]*.8+b[1]*.2],[a[0]*.2+b[0]*.8,a[1]*.2+b[1]*.8])}q.push(p[p.length-1]);p=q}return p}
 const zlin=(p,x)=>{for(let i=0;i<p.length-1;i++){const [a,b]=[p[i],p[i+1]];if(x<=a[0]&&x>=b[0])return a[1]+(b[1]-a[1])*(a[0]-x)/Math.max(1e-6,a[0]-b[0])}return x>p[0][0]?p[0][1]:p[p.length-1][1]};
 // atlas: bok (góra), widok z góry (środek), przód i tył (dół); druga płachta = co i jak mocno odbija
-function atlas(a,kolor,sk=1){const W=1024*sk,H=768*sk,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=W;c.height=d.height=H;const g=c.getContext('2d'),s=d.getContext('2d');g.scale(sk,sk);s.scale(sk,sk);
+function atlas(a,kolor,sk=1){sk*=OSZCZ?.25:TELEFON?.5:1;const W=1024*sk,H=768*sk,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=W;c.height=d.height=H;const g=c.getContext('2d'),s=d.getContext('2d');g.scale(sk,sk);s.scale(sk,sk);
   const L=a.l/2+.03,zM=a.h+.06,sW=a.s/2+.03,X=l=>(l+L)/(2*L)*1024,Yb=z=>306-z/zM*300,Yg=w=>412+w/sW*100,Xp=w=>256+w/sW*250,Yp=z=>764-z/zM*240,jas=(k,f)=>{const q=new T.Color(k);q.multiplyScalar(f);return'#'+q.getHexString()};
   const pol=(p,k,m)=>{for(const [q,f] of[[g,k],[s,`rgb(${m},${m},${m})`]]){q.fillStyle=f;q.beginPath();p.forEach((v,i)=>i?q.lineTo(...v):q.moveTo(...v));q.closePath();q.fill()}},pr=(x0,y0,x1,y1,k,m)=>pol([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],k,m),lin=(p,k,w)=>{g.strokeStyle=k;g.lineWidth=w;g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.stroke()},ow=(x,y,rx,ry,k,m)=>{for(const [q,f] of[[g,k],[s,`rgb(${m},${m},${m})`]]){q.fillStyle=f;q.beginPath();q.ellipse(x,y,rx,ry,0,0,7);q.fill()}};
   pr(0,0,1024,768,kolor,58);const gr=g.createLinearGradient(0,Yb(a.zm),0,Yb(.18));gr.addColorStop(0,'rgba(255,255,255,.10)');gr.addColorStop(.35,'rgba(0,0,0,0)');gr.addColorStop(.8,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(40,34,26,.62)');g.fillStyle=gr;g.fillRect(0,0,1024,306);
@@ -56,7 +56,7 @@ function atlas(a,kolor,sk=1){const W=1024*sk,H=768*sk,c=document.createElement('
   // tył (przesunięty o 512 px)
   g.save();s.save();g.translate(512,0);s.translate(512,0);const zk=a.kl-.10;zdz();if(a.tyl=='pion')for(const e of[-1,1]){R(e>0?.60:-.80,zk-.42,e>0?.80:-.60,zk,'#a11513',150);R(e>0?.60:-.80,zk-.12,e>0?.80:-.60,zk-.05,'#d77f22',150);R(e>0?.60:-.80,zk-.27,e>0?.80:-.60,zk-.21,'#d8d8d6',150)}else for(const e of[-1,1]){R(e>0?.38:-.80,zk-.20,e>0?.80:-.38,zk,'#a11513',150);R(e>0?.66:-.80,zk-.20,e>0?.80:-.66,zk-.10,'#d77f22',150);R(e>0?.38:-.50,zk-.20,e>0?.50:-.38,zk-.10,'#dcdcda',150)}tab(a.tyl=='pion'?zk-.30:zk-.12,0);lin([[Xp(-.72),Yp(zk-.45)],[Xp(-.72),Yp(zk+.06)],[Xp(.72),Yp(zk+.06)],[Xp(.72),Yp(zk-.45)]],dz,2);g.restore();s.restore();
   ziarno((kolor.charCodeAt(2)*31+a.l*100)|0);g.globalAlpha=.05;for(let i=0;i<260;i++){g.fillStyle=los()<.6?'#4a4234':'#fff';g.fillRect(los(1024),los(180,306),los(2,20),los(1,5))}g.globalAlpha=1;
-  const tx=q=>{const t=new T.CanvasTexture(q);t.anisotropy=8;return t},t=tx(c);t.colorSpace=T.SRGBColorSpace;return{t,s:tx(d),X:l=>X(l)/1024,Yb:z=>1-Yb(z)/768,Yg:w=>1-Yg(w)/768,Xp:w=>Xp(w)/1024,Yp:z=>1-Yp(z)/768}}
+  const tx=q=>{const t=oddaj(new T.CanvasTexture(q),q);t.anisotropy=8;return t},t=tx(c);t.colorSpace=T.SRGBColorSpace;return{t,s:tx(d),X:l=>X(l)/1024,Yb:z=>1-Yb(z)/768,Yg:w=>1-Yg(w)/768,Xp:w=>Xp(w)/1024,Yp:z=>1-Yp(z)/768}}
 const PAM=new Map();
 export function auto(sc,S,typ,x,y,kat,kolor,sk=1){
   const a=T_[typ],kl=typ+kolor;if(!PAM.has(kl)){const t=atlas(a,kolor,sk);t.m=odbija(mat({map:t.t}),t.s,{moc:.16});PAM.set(kl,t)}const t=PAM.get(kl),L=a.l/2,W=a.s/2;

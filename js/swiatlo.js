@@ -1,5 +1,5 @@
 // swiatlo.js: słońce z 27.04.2004 ok. 19:11 (azymut i wysokość policzone), cień od zabudowy na zachodzie, niebo ze zdjęć
-import {T,V} from './pom.js';
+import {T,V,TELEFON} from './pom.js';
 export const SLONCE=(()=>{const h=5.5*Math.PI/180;return V(-.866*Math.cos(h),.5*Math.cos(h),Math.sin(h)).normalize()})();
 // wspólna zmienna: pozycja w świecie + linia cienia od bloków i drzew na zachodzie
 const C=T.ShaderChunk;
@@ -17,7 +17,7 @@ C.lights_fragment_begin=C.lights_fragment_begin.replaceAll('getDirectionalLightI
 		directLight.color *= ( directLight.visible && receiveShadow )`);
 export function swiatlo(scena){
   const s=new T.DirectionalLight(new T.Color(1.0,.60,.17),Math.PI*1.42); s.position.copy(SLONCE).multiplyScalar(220).add(V(0,0,0)); s.target.position.copy(V(0,0,8)); scena.add(s,s.target);
-  s.castShadow=true; const c=s.shadow.camera; c.left=-120;c.right=120;c.top=45;c.bottom=-30;c.near=20;c.far=420; s.shadow.mapSize.set(4096,2048); s.shadow.bias=-.0006; s.shadow.normalBias=.12; s.shadow.radius=3;
+  s.castShadow=true; const c=s.shadow.camera; c.left=-120;c.right=120;c.top=45;c.bottom=-30;c.near=20;c.far=420; TELEFON?s.shadow.mapSize.set(2048,1024):s.shadow.mapSize.set(4096,2048); s.shadow.bias=-.0006; s.shadow.normalBias=.12; s.shadow.radius=3;
   const z=new T.DirectionalLight(new T.Color(1.0,.52,.20),Math.PI*.60); z.position.copy(V(-.30,.93,.12)).multiplyScalar(200); scena.add(z,z.target); // łuna z północnego zachodu: ociepla ściany północne
   const h=new T.HemisphereLight(new T.Color(.665,.70,.80),new T.Color(.47,.44,.39),Math.PI*.92); scena.add(h);
   return {s,h};

@@ -1,9 +1,9 @@
 // obraz.js: końcowy obraz: cienie w zakamarkach (SSAO), wygląd zdjęcia z 2004 r. (klawisz F)
-import {T} from './pom.js';
+import {T,OSZCZ} from './pom.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export function obraz(r){
   const g=new T.PlaneGeometry(2,2),k=new T.OrthographicCamera(-1,1,1,-1,0,1),mk=f=>{const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:f.f,uniforms:f.u,depthTest:false,depthWrite:false}),s=new T.Scene();s.add(new T.Mesh(g,m));return{m,s}};
-  let W=0,H=0,A,B,C;const cel=(w,h)=>{if(w===W&&h===H)return;W=w;H=h;[A,B,C].forEach(q=>q&&(q.depthTexture&&q.depthTexture.dispose(),q.dispose()));A=new T.WebGLRenderTarget(w,h,{type:T.UnsignedByteType,colorSpace:T.SRGBColorSpace,samples:4,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});B=new T.WebGLRenderTarget(w>>1,h>>1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});C=B.clone()};
+  let W=0,H=0,A,B,C;const cel=(w,h)=>{if(w===W&&h===H)return;W=w;H=h;[A,B,C].forEach(q=>q&&(q.depthTexture&&q.depthTexture.dispose(),q.dispose()));A=new T.WebGLRenderTarget(w,h,{type:T.UnsignedByteType,colorSpace:T.SRGBColorSpace,samples:OSZCZ?0:4,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});B=new T.WebGLRenderTarget(w>>1,h>>1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});C=B.clone()};
   const LZ='uniform vec2 zz;float lz(float d){float n=d*2.-1.;return 2.*zz.x*zz.y/(zz.y+zz.x-n*(zz.y-zz.x));}';
   const ao=mk({u:{tZ:{value:null},zz:{value:new T.Vector2()},tn:{value:new T.Vector2()},px:{value:new T.Vector2()}},f:`varying vec2 u;uniform sampler2D tZ;uniform vec2 tn,px;${LZ}
    vec3 poz(vec2 q){float z=lz(texture2D(tZ,q).r);return vec3((q*2.-1.)*tn*z,-z);}

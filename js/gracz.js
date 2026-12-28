@@ -13,7 +13,7 @@ export function dzwiek(typ,s=1){if(!ac)return;const t=ac.currentTime,o=ac.create
   if(typ=='kop'){osc(170,55,.13,.7);szum(.05,1600,.35)}else if(typ=='odbicie'){osc(140,70,.1,.35)}else if(typ=='slupek'){osc(720,690,.5,.25,'triangle');osc(1530,1500,.35,.12);szum(.03,3000,.2)}else if(typ=='siatka')szum(.28,900,.3);else if(typ=='krok')szum(.07,700,.10)}
 export function sterowanie(el,naStart){
   addEventListener('keydown',e=>{kl[e.code]=1;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>kl[e.code]=0);addEventListener('blur',()=>{for(const k in kl)kl[k]=0});
-  addEventListener('mousemove',e=>{if(document.pointerLockElement!==el)return;const mx=Math.max(-90,Math.min(90,e.movementX)),my=Math.max(-90,Math.min(90,e.movementY));G.az-=mx*.0021;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-my*.0021))});
+  addEventListener('mousemove',e=>{if(document.pointerLockElement!==el)return;const mx=Math.max(-90,Math.min(90,e.movementX)),my=Math.max(-90,Math.min(90,e.movementY));G.recz=.8;G.az-=mx*.0021;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-my*.0021))});
   addEventListener('mousedown',e=>{if(document.pointerLockElement===el){if(e.button==0&&!(TRYB.mecz&&TRYB.mecz.odbierz()))G.moc=0;if(e.button==2)TRYB.mecz?TRYB.mecz.podanie():kop(.38,.75)}});addEventListener('mouseup',e=>{if(e.button==0&&G.moc>=0){kop(G.moc);G.moc=-1}});addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('keydown',e=>{const M=TRYB.mecz;if(e.repeat||document.pointerLockElement!==el)return;if(!M){if(e.code=='KeyR')podaj()}else if(e.code=='KeyE')M.podanie();else if(e.code=='KeyQ')M.wolaj();else if(e.code=='KeyC')M.zmienWidok()});
   return ()=>{glos();const p=el.requestPointerLock();p&&p.catch&&p.catch(()=>{});naStart()}}
@@ -27,7 +27,7 @@ export const TEREN={x0:-42,x1:22,y0:-36,y1:24.4};
 const hamuj=(v,odl)=>v>0?v*Math.max(0,Math.min(1,odl/1.6)):v; // łagodne zwalnianie w ostatnich 1,6 m
 // telefon, gdy drugi palec nie obraca widoku: gałka w bok skręca, a wzrok sam opada na piłkę przy nodze i wraca do poziomu w marszu
 function prowadzWzrok(dt){
-  if(JOY.patrzy){JOY.cisza=0;return}JOY.cisza+=dt;G.az-=JOY.b*Math.abs(JOY.b)*1.9*dt;if(JOY.cisza<.6)return;
+  if(JOY.patrzy){JOY.cisza=0;return}JOY.cisza+=dt;G.az-=JOY.b*Math.abs(JOY.b)*(TRYB.mecz?TRYB.mecz.skret():1.9)*dt;if(JOY.cisza<.6)return;
   const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy),przed=(dx*Math.cos(G.az)+dy*Math.sin(G.az))>.3*d,idzie=Math.hypot(G.vx,G.vy)>.6;
   const cel=TRYB.mecz&&TRYB.mecz.plecy?-.18:d<3&&przed?-.34:idzie?-.04:null;if(cel!==null)G.poch+=(cel-G.poch)*(1-Math.exp(-dt*2.2))}
 // wypycha postać ze ścian, aut, słupków i drzew
@@ -35,7 +35,7 @@ export function przeszkody(o,z){pudla(o.x,o.y,.32,z+1,(nx,ny,g)=>{o.x+=nx*g;o.y+
 export function krok(dt,gra){
   // gracz
   if(gra&&JOY.wl)prowadzWzrok(dt);const jm=Math.min(1,Math.hypot(JOY.f,JOY.b)),M=TRYB.mecz,jw=M?4.3:3.3,jv=jm<.75?jm/.75*jw:jw+(jm-.75)/.25*(6.1-jw);
-  let bieg=JOY.wl?jv>jw+.3:kl.ShiftLeft||kl.ShiftRight;if(M)bieg=M.sprint(bieg,dt);const c=Math.cos(G.az),s=Math.sin(G.az);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?(M&&!bieg?Math.min(jw,jv):jv)*Math.min(1,n/jm):bieg?6.1:M?4.3:3.1)*(f<0?.7:1)*(M?M.tempo:1);f/=n;b/=n;if(!gra){f=b=0}
+  let bieg=JOY.wl?jv>jw+.3:kl.ShiftLeft||kl.ShiftRight;if(M)bieg=M.sprint(bieg,dt);const c=Math.cos(G.az),s=Math.sin(G.az);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy||M?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?(M&&!bieg?Math.min(jw,jv):jv)*Math.min(1,n/jm):bieg?6.1:M?4.3:3.1)*(f<0?.7:1)*(M?M.tempo:1);f/=n;b/=n;if(!gra){f=b=0}
   const tx=(c*f+s*b)*v,ty=(s*f-c*b)*v,k=1-Math.exp(-dt*9);G.vx+=(tx-G.vx)*k;G.vy+=(ty-G.vy)*k;G.vx=hamuj(G.vx,TEREN.x1-G.x);G.vx=-hamuj(-G.vx,G.x-TEREN.x0);G.vy=hamuj(G.vy,TEREN.y1-G.y);G.vy=-hamuj(-G.vy,G.y-TEREN.y0);G.x+=G.vx*dt;G.y+=G.vy*dt;
   przeszkody(G,G.z);
   G.x=Math.max(TEREN.x0,Math.min(TEREN.x1,G.x));G.y=Math.max(TEREN.y0,Math.min(TEREN.y1,G.y));
