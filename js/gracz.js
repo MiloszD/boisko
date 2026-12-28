@@ -6,7 +6,10 @@ export const P={x:-9.5,y:12.4,z:.3,vx:0,vy:0,vz:0,r:.11,ost:0,gole:0};
 export const JOY={wl:false,f:0,b:0,patrzy:false,cisza:0};
 // gdy trwa mecz, siedzi tu obiekt z mecz.js i to on decyduje o piłce, tempie i podaniach; przy spacerze null
 export const TRYB={mecz:null};
-const kl={};let ac=null;export const glos=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()};export const kontekst=()=>ac;export const zasieg=()=>JOY.wl?2.4:1.7;
+const kl={};let ac=null;export const glos=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()};export const kontekst=()=>ac;
+// wychylenia dla wolnej kamery: do przodu, w bok, w górę, szybciej
+export const wejscie=()=>({f:JOY.wl?JOY.f:(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b:JOY.wl?JOY.b:(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0),g:(kl.KeyE?1:0)-(kl.KeyQ?1:0),szybko:!!(kl.ShiftLeft||kl.ShiftRight)});
+export const zasieg=()=>JOY.wl?2.4:1.7;
 export function dzwiek(typ,s=1){if(!ac)return;const t=ac.currentTime,o=ac.createGain();o.connect(ac.destination);
   const osc=(f0,f1,d,v,ty='sine')=>{const a=ac.createOscillator(),g=ac.createGain();a.type=ty;a.frequency.setValueAtTime(f0,t);a.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v*s,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);a.connect(g);g.connect(o);a.start(t);a.stop(t+d)};
   const szum=(d,f,v)=>{const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*(1-i/n);const a=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();a.buffer=b;l.type='lowpass';l.frequency.value=f;g.gain.value=v*s;a.connect(l);l.connect(g);g.connect(o);a.start(t)};
@@ -27,6 +30,7 @@ export const TEREN={x0:-42,x1:22,y0:-36,y1:24.4};
 const hamuj=(v,odl)=>v>0?v*Math.max(0,Math.min(1,odl/1.6)):v; // łagodne zwalnianie w ostatnich 1,6 m
 // telefon, gdy drugi palec nie obraca widoku: gałka w bok skręca, a wzrok sam opada na piłkę przy nodze i wraca do poziomu w marszu
 function prowadzWzrok(dt){
+  if(TRYB.mecz&&TRYB.mecz.wolna)return;
   if(JOY.patrzy){JOY.cisza=0;return}JOY.cisza+=dt;G.az-=JOY.b*Math.abs(JOY.b)*(TRYB.mecz?TRYB.mecz.skret():1.9)*dt;if(JOY.cisza<.6)return;
   const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy),przed=(dx*Math.cos(G.az)+dy*Math.sin(G.az))>.3*d,idzie=Math.hypot(G.vx,G.vy)>.6;
   const cel=TRYB.mecz&&TRYB.mecz.plecy?-.18:d<3&&przed?-.34:idzie?-.04:null;if(cel!==null)G.poch+=(cel-G.poch)*(1-Math.exp(-dt*2.2))}
