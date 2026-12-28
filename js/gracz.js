@@ -15,7 +15,7 @@ export function sterowanie(el,naStart){
   addEventListener('keydown',e=>{kl[e.code]=1;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>kl[e.code]=0);addEventListener('blur',()=>{for(const k in kl)kl[k]=0});
   addEventListener('mousemove',e=>{if(document.pointerLockElement!==el||(TRYB.mecz&&TRYB.mecz.tv))return;const mx=Math.max(-90,Math.min(90,e.movementX)),my=Math.max(-90,Math.min(90,e.movementY));G.recz=.8;G.az-=mx*.0021;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-my*.0021))});
   addEventListener('mousedown',e=>{if(document.pointerLockElement===el){if(e.button==0&&!(TRYB.mecz&&TRYB.mecz.odbierz()))G.moc=0;if(e.button==2)TRYB.mecz?TRYB.mecz.podanie():kop(.38,.75)}});addEventListener('mouseup',e=>{if(e.button==0&&G.moc>=0){kop(G.moc);G.moc=-1}});addEventListener('contextmenu',e=>e.preventDefault());
-  addEventListener('keydown',e=>{const M=TRYB.mecz;if(e.repeat||document.pointerLockElement!==el)return;if(!M){if(e.code=='KeyR')podaj()}else if(e.code=='KeyE')M.podanie();else if(e.code=='KeyQ')M.wolaj();else if(e.code=='KeyC')M.zmienWidok()});
+  addEventListener('keydown',e=>{const M=TRYB.mecz;if(e.repeat||document.pointerLockElement!==el)return;if(!M){if(e.code=='KeyR')podaj()}else if(e.code=='KeyE')M.podanie();else if(e.code=='KeyQ')M.wolaj();else if(e.code=='KeyC')M.zmienWidok();else if(e.code=='Space')M.zmien()});
   return ()=>{glos();const p=el.requestPointerLock();p&&p.catch&&p.catch(()=>{});naStart()}}
 export function podaj(o=1.1){P.x=G.x+Math.cos(G.az)*o;P.y=G.y+Math.sin(G.az)*o;P.z=ziemia(P.x,P.y)+.4;P.vx=P.vy=P.vz=0;P.ost=0}
 export function kop(m,lob=0){if(TRYB.mecz){TRYB.mecz.strzal(m);return}const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy);if(d>zasieg()||P.z-ziemia(P.x,P.y)>1.5)return;wykop(m,lob)}
@@ -35,11 +35,11 @@ export function przeszkody(o,z){pudla(o.x,o.y,.32,z+1,(nx,ny,g)=>{o.x+=nx*g;o.y+
 export function krok(dt,gra){
   // gracz
   if(gra&&JOY.wl)prowadzWzrok(dt);const jm=Math.min(1,Math.hypot(JOY.f,JOY.b)),M=TRYB.mecz,jw=M?4.3:3.3,jv=jm<.75?jm/.75*jw:jw+(jm-.75)/.25*(6.1-jw);
-  let bieg=JOY.wl?jv>jw+.3:kl.ShiftLeft||kl.ShiftRight;if(M)bieg=M.sprint(bieg,dt);const az_=M&&M.tv?M.azTV:G.az,c=Math.cos(az_),s=Math.sin(az_);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy||M?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?(M&&!bieg?Math.min(jw,jv):jv)*Math.min(1,n/jm):bieg?6.1:M?4.3:3.1)*(f<0?.7:1)*(M?M.tempo:1);f/=n;b/=n;if(!gra){f=b=0}
+  let bieg=JOY.wl?jv>jw+.3:kl.ShiftLeft||kl.ShiftRight;if(M)bieg=M.sprint(bieg,dt);const az_=M&&M.tv?M.azTV:G.az,c=Math.cos(az_),s=Math.sin(az_);let f=(kl.KeyW||kl.ArrowUp?1:0)-(kl.KeyS||kl.ArrowDown?1:0),b=(kl.KeyD||kl.ArrowRight?1:0)-(kl.KeyA||kl.ArrowLeft?1:0);if(jm>0){f=JOY.f;b=JOY.b*(JOY.patrzy||M?1:.3)}const n=Math.hypot(f,b)||1,v=(jm>0?(M&&!bieg?Math.min(jw,jv):jv)*Math.min(1,n/jm):bieg?6.1:M?4.3:3.1)*(f<0?.7:1)*(M?M.tempo:1);f/=n;b/=n;if(!gra){f=b=0}G.wej=f||b?Math.atan2(s*f-c*b,c*f+s*b):null;
   const tx=(c*f+s*b)*v,ty=(s*f-c*b)*v,k=1-Math.exp(-dt*9);G.vx+=(tx-G.vx)*k;G.vy+=(ty-G.vy)*k;G.vx=hamuj(G.vx,TEREN.x1-G.x);G.vx=-hamuj(-G.vx,G.x-TEREN.x0);G.vy=hamuj(G.vy,TEREN.y1-G.y);G.vy=-hamuj(-G.vy,G.y-TEREN.y0);G.x+=G.vx*dt;G.y+=G.vy*dt;
   przeszkody(G,G.z);
   G.x=Math.max(TEREN.x0,Math.min(TEREN.x1,G.x));G.y=Math.max(TEREN.y0,Math.min(TEREN.y1,G.y));
-  const zg=ziemia(G.x,G.y);G.vz-=9.81*dt;if(gra&&kl.Space&&G.z<=zg+.02)G.vz=3.3;G.z+=G.vz*dt;if(G.z<zg){G.z=zg;G.vz=0}
+  const zg=ziemia(G.x,G.y);G.vz-=9.81*dt;if(gra&&!M&&kl.Space&&G.z<=zg+.02)G.vz=3.3;G.z+=G.vz*dt;if(G.z<zg){G.z=zg;G.vz=0}
   const sp=Math.hypot(G.vx,G.vy),kr0=G.krok;G.krok+=sp*dt*(bieg?1.35:1.75);if((kr0/Math.PI|0)!==(G.krok/Math.PI|0)&&sp>1&&G.z<=zg+.05)dzwiek('krok');if(G.moc>=0)G.moc=Math.min(1,G.moc+dt/.85);
   // piłka: kroki po 4 ms
   P.ost=Math.max(0,P.ost-dt);let nn=Math.ceil(dt/.004),h=dt/nn;for(let i=0;i<nn;i++)pilka(h);

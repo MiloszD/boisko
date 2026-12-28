@@ -90,7 +90,7 @@ function siatka(k){const C=new Cialo(),r=(y,a,b,q={})=>({y,a,b,w:'mie',f:(t,y)=>
 
 export class Zawodnik{
   constructor(scena,o){
-    this.o=o;this.g=new T.Group();this.w=new T.Group();this.g.add(this.w);this.g.scale.setScalar(o.wzrost/1.745);this.faza=los(6.28);this.czas=los(9);this.bieg=0;this.a=0;this.wb=0;this.wt=0;this.wr=0;this.ws=0;this.obr=0;
+    this.o=o;this.g=new T.Group();this.w=new T.Group();this.g.add(this.w);this.g.scale.setScalar(o.wzrost/1.745);this.faza=los(6.28);this.czas=los(9);this.bieg=0;this.a=0;this.wb=0;this.wt=0;this.wr=0;this.ws=0;this.ww=0;this.obr=0;
     const K=this.k=KOSCI.map(k=>{const b=new T.Bone();b.name=k[0];b.position.set(k[2],k[3],k[4]);return b});KOSCI.forEach((k,i)=>{if(k[1]>=0)K[k[1]].add(K[i])});
     const m=this.m=new T.SkinnedMesh(cialo(o),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.add(K[0]);this.w.add(m);m.updateMatrixWorld(true);m.bind(new T.Skeleton(K));m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.7);
     this.glowa=glowa(o);K[NR.glo].add(this.glowa);if(o.glowa)K[NR.glo].scale.setScalar(o.glowa);
@@ -114,6 +114,7 @@ export class Zawodnik{
     if(this.wr>0)mie(this.wr,{rP:2.75+.2*sin(t*9),rL:2.75-.2*sin(t*9),lP:.25,lL:.25,aP:.35,aL:.35,poch:.08,skok:max(skok,.20*abs(sin(t*6))*st)});
     if(this.wt>0)mie(this.wt,{rP:.62,rL:.62,lP:1.15,lL:1.15,aP:-.10,aL:-.10});
     if(this.siatki[1]){rP=rP*.22+.04;lP=.07;aP=.15}if(this.siatki[0]){rL=rL*.22+.04;lL=.07;aL=.15}if(s.smycz){rL=.28;lL=.55+.05*sin(t*3);aL=.12}
+    dz('ww',s.wyrzut>=0?1:0,12);if(this.ww>.01&&s.wyrzut>=0){const q=gl(.02,.16,s.wyrzut),r=lerp(2.75,1.75,q),l=lerp(1.75,.15,q);mie(this.ww*(1-gl(.3,.5,s.wyrzut)),{rP:r,rL:r,lP:l,lL:l,aP:-.06,aL:-.06,poch:lerp(.16,-.22,q),uP:.12,uL:-.18,kP:.15,kL:.25})} // wyrzut z autu zza głowy
     if(s.kop>=0){const k=s.kop,w=gl(0,.05,k)*(1-gl(.25,.46,k));mie(w,{uP:lerp(-.80,1.10,gl(.05,.19,k)),kP:lerp(1.45,.12,gl(.07,.18,k)),sP:-.45,uL:.12,kL:.30,sL:.18,rL:.95,rP:-.85,lL:.5,lP:.6,aL:.55,aP:.5,poch:.10,tul:lerp(.35,-.35,gl(.05,.20,k)),oP:-.12})}
     let przech=0,wys=0;if(s.rzut){const {q,str,wst:u}=s.rzut,w=gl(0,.35,q)*(1-u);przech=str*1.42*gl(0,1,q)*(1-gl(0,.8,u));wys=.20*sin(PI*min(1,q))*(1-u)+.10*gl(.6,1,q)*(1-u);mie(w,{rP:2.95,rL:2.95,lP:.12,lL:.12,aP:.12,aL:.12,uP:str>0?.55:-.05,uL:str>0?-.05:.55,kP:str>0?1.0:.25,kL:str>0?.25:1.0,oP:-.10,oL:.10,poch:.04,tul:0,skok:0});if(u>0)mie(gl(0,.3,u)*(1-gl(.6,1,u)),{uP:1.1,uL:.5,kP:1.7,kL:1.5,sP:.3,sL:.3,poch:-.5})}
     // wysokość bioder z ustawienia nóg: niższa stopa stoi na ziemi
