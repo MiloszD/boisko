@@ -19,5 +19,5 @@ export function dotyk(pauza){
   D.addEventListener('pointerup',e=>{if(e.target.closest('#bPauza')){pauza();return}koniec(e)});D.addEventListener('pointercancel',e=>koniec(e,true));
   return{ // wlacz przy wejściu, wylacz przy przerwie, klatka: wygląd przycisków
     wlacz(){JOY.wl=true;id('bLob').textContent=TRYB.mecz?'Podaj':'Podcinka';id('bPilka').textContent=TRYB.mecz?'Do mnie':'Piłka'},wylacz(){palce.clear();spocznij();JOY.patrzy=false;JOY.wl=false;G.moc=-1;strz.classList.remove('trzyma')},
-    klatka(){D.classList.toggle('daleko',TRYB.mecz?!TRYB.mecz.maPilke():Math.hypot(P.x-G.x,P.y-G.y)>zasieg());strz.style.setProperty('--m',G.moc>0?G.moc:0)}}
+    klatka(){D.classList.toggle('daleko',TRYB.mecz?!TRYB.mecz.maPilke():Math.hypot(P.x-G.x,P.y-G.y)>zasieg());const n=TRYB.mecz&&TRYB.mecz.rywalMa()?'Odbiór':'Strzał';if(strz.textContent!==n)strz.textContent=n;strz.style.setProperty('--m',G.moc>0?G.moc:0)}}
 }

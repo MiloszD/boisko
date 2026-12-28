@@ -133,8 +133,10 @@ const S1='#c99a7c',S2='#bd8a6a',S3='#d2a589';
 export const UBRANIA={
   ja:{wzrost:1.76,skora:S1,wlosy:'#3a2a1c',koszulka:'#2f8f4e',lamowka:'#e8e4d6',spodenki:'#1b1c20',lampas:'#e8e4d6',skarpety:'#e4e1d8',buty:'#20242c',buty2:'#d8d6d0',podeszwa:'#cfcbc0'},
   kolega:{wzrost:1.80,skora:S3,wlosy:'#6b4a2a',dlugie:true,oczy:'#4d6474',koszulka:'#5fae3a',lamowka:'#e6d23c',spodenki:'#d9c02c',lampas:'#1f6b34',skarpety:'#e4e1d8',buty:'#d9d7d2',buty2:'#2b2f38',podeszwa:'#b9b5aa'},
+  kolega2:{wzrost:1.74,skora:S1,wlosy:'#1f1914',zarost:true,koszulka:'#27573c',lamowka:'#27573c',spodenki:'#6d7076',lampas:'#6d7076',skarpety:'#e4e1d8',buty:'#2b2d33',buty2:'#c9c6bd',podeszwa:'#cfcbc0'},
   brNasz:{wzrost:1.84,skora:S2,wlosy:'#1d1714',zarost:true,dres:true,koszulka:'#c8bb34',lamowka:'#23262c',spodenki:'#23262c',lampas:'#23262c',skarpety:'#e4e1d8',buty:'#2a2a2c',podeszwa:'#d0ccc2',rekawice:'#d8d8d4'},
   rywal1:{wzrost:1.78,skora:S2,wlosy:'#241a14',zarost:true,koszulka:'#2447a0',lamowka:'#dfe3ea',spodenki:'#dcdcd8',lampas:'#2447a0',skarpety:'#e4e1d8',buty:'#ece9e2',buty2:'#2447a0',podeszwa:'#a9a59a'},
   rywal2:{wzrost:1.73,skora:S1,wlosy:'#8a6a3c',oczy:'#4f6b78',koszulka:'#7f93b8',lamowka:'#33415f',spodenki:'#b3262a',lampas:'#e8e4d6',skarpety:'#e4e1d8',buty:'#26221f',buty2:'#8a8a86',podeszwa:'#cfcbc0'},
+  rywal3:{wzrost:1.82,skora:S3,wlosy:'#5a4228',koszulka:'#23305a',lamowka:'#c9ccd6',spodenki:'#23262e',lampas:'#c9ccd6',skarpety:'#e4e1d8',buty:'#dcd9d1',buty2:'#33343a',podeszwa:'#b5b1a6'},
   brObcy:{wzrost:1.86,skora:S3,wlosy:'#4a3524',dres:true,koszulka:'#a8232b',lamowka:'#ece8de',spodenki:'#a8232b',lampas:'#ece8de',skarpety:'#e4e1d8',buty:'#e0ddd6',podeszwa:'#b5b1a6',rekawice:'#2c2e33'}
 };

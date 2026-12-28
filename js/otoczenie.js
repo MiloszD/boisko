@@ -58,8 +58,8 @@ const SKLEP=[4,24],DO_P1=[[34.5,3.3],[44,3.2],[53.2,3.1]],TR={
   zakupyNaZachod:[[-14,24],[-18,22.4],[-40,23],[-62,24],[-74,28]],
   osemkaDoSklepu:[[4,-39.8],[4,-37],[16,-36.8],[27.6,-36.4],[28.6,-30],[28.7,4],[28.6,12.6],[24,16.2],[12,19.8],SKLEP],
   osemkaNaZachod:[[-19.8,-41.6],[-19.8,-37.2],[-40,-37.6],[-62,-37.8],[-74,-36.5]],
-  piesTrawnik:[[-9,-39.6],[-9,-37],[-2,-32.6],[8,-27.6],[17,-21.5],[22,-26],[14,-32.5],[0,-34.6],[-9,-37],[-9,-39.6]],
-  piesWokol:[[53.2,3.1],[36,3.3],[29,4],[26,9],[18,14.6],[8,17.2],[-9,19.4],[-27,16],[-37,9],[-39,-5],[-36,-15],[-24,-22],[-8,-28.5],[8,-31],[22,-34],[28.4,-30],[28.8,2],...DO_P1]};
+  piesTrawnik:[[-9,-39.6],[-9,-37],[-2,-32.6],[8,-28.4],[17,-25],[22,-27.5],[14,-32.5],[0,-34.6],[-9,-37],[-9,-39.6]],
+  piesWokol:[[53.2,3.1],[36,3.3],[29,4],[26,9],[18,14.6],[8,17.2],[-9,19.4],[-26,18.6],[-40.5,16],[-41,-5],[-36,-15],[-24,-22],[-8,-28.5],[8,-31],[22,-34],[28.4,-30],[28.8,2],...DO_P1]};
 
 export function otoczenie(scena){
   const PC=[],psy=[],LD=[],nowy=(u,o)=>{const f=new Zawodnik(scena,u);f.widac(true);const p={f,x:0,y:0,az:0,vx:0,vy:0,kop:-1,sk:f.g.scale.x,oko:null,...o};LD.push(p);return p};
@@ -75,7 +75,7 @@ export function otoczenie(scena){
     const v=wst||blok?0:p.v;p.az+=kt(atan2(y-p.y,x-p.x)-p.az)*(1-exp(-dt*3));p.vx=z1(p.vx,cos(p.az)*v,5,dt);p.vy=z1(p.vy,sin(p.az)*v,5,dt);p.x+=p.vx*dt;p.y+=p.vy*dt}
 
   // --- berek przy oponach
-  const BX=-22,BY=15.6,ber=[nowy(dziecko(1.34,{koszulka:'#c8452f',spodenki:'#33456b'}),{x:-20,y:16}),nowy(dziecko(1.26,{koszulka:'#d9c23a',spodenki:'#5a4a3a',wlosy:'#caa668',kob:1,wlosyDl:1}),{x:-25,y:14}),nowy(dziecko(1.42,{koszulka:'#3d7fae',wlosy:'#2b1f16',spodenki:'#6a6d72'}),{x:-23,y:18})];let goni=0,pauza=0,odp=18;
+  const BX=-35,BY=12,ber=[nowy(dziecko(1.34,{koszulka:'#c8452f',spodenki:'#33456b'}),{x:-33,y:12}),nowy(dziecko(1.26,{koszulka:'#d9c23a',spodenki:'#5a4a3a',wlosy:'#caa668',kob:1,wlosyDl:1}),{x:-38,y:11}),nowy(dziecko(1.42,{koszulka:'#3d7fae',wlosy:'#2b1f16',spodenki:'#6a6d72'}),{x:-36,y:14})];let goni=0,pauza=0,odp=18;
   function berek(dt){pauza-=dt;odp-=dt;if(odp<-6)odp=R(16,30);const g=ber[goni];let cel=null,m=99;for(const q of ber)if(q!==g){const d=hypot(q.x-g.x,q.y-g.y);if(d<m){m=d;cel=q}}
     ber.forEach((p,i)=>{p.radosc=pauza>.5&&p!==g;let a,v;const sr=[BX-p.x,(BY-p.y)*1.7],ds=hypot(...sr);if(odp<0){v=0;a=p.az;p.oko=[g.x,g.y,ziemia(g.x,g.y)+1.2]}else if(i===goni){v=pauza>0?0:3.7;a=atan2(cel.y+cel.vy*.3-p.y,cel.x+cel.vx*.3-p.x);p.oko=[cel.x,cel.y,1.2]}else{const x=p.x-g.x,y=p.y-g.y,d=hypot(x,y)||1,w=d<6?3.4:1.4,k=max(0,ds-5.2)*.55;const o=((i*7+(performance.now()/2600|0))%2?1:-1)*.7;a=atan2(y/d+x/d*o+sr[1]/ds*k,x/d-y/d*o+sr[0]/ds*k);v=w;p.oko=[g.x,g.y,1.2]}
       p.az+=kt(a-p.az)*(1-exp(-dt*5));p.vx=z1(p.vx,cos(p.az)*v,6,dt);p.vy=z1(p.vy,sin(p.az)*v,6,dt);p.x+=p.vx*dt;p.y+=p.vy*dt});
