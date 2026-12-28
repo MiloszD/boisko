@@ -5,7 +5,7 @@ import {G,P,JOY,TRYB,wykop,dzwiek,przeszkody} from './gracz.js'; import {Zawodni
 const {sin,cos,hypot,abs,min,max,sign,sqrt,atan2,PI}=Math,ogr=(v,a,b)=>max(a,min(b,v)),kt=a=>atan2(sin(a),cos(a)),el=n=>document.getElementById(n);
 export const DRUZYNY=['Ósemka','Szóstka']; // nazwy od numerów bloków; można tu wpisać dowolne
 // v tempo, re refleks bramkarza (s), nur zasięg rzutu (m), od skuteczność odbioru, bl rozrzut strzału, dec co ile sekund decyzja
-const POZIOMY=[{v:4.6,re:.36,nur:1.15,od:.65,bl:1.5,dec:.34},{v:5.2,re:.26,nur:1.45,od:1.1,bl:1,dec:.22},{v:5.8,re:.18,nur:1.75,od:1.7,bl:.7,dec:.15}],NASI={v:5.2,re:.25,nur:1.5,od:1.1,bl:1,dec:.22};
+const POZIOMY=[{v:4.6,re:.32,nur:1.30,od:.65,bl:1.5,dec:.34},{v:5.2,re:.22,nur:1.60,od:1.1,bl:1,dec:.22},{v:5.8,re:.15,nur:1.90,od:1.7,bl:.7,dec:.15}],NASI={v:5.2,re:.21,nur:1.65,od:1.1,bl:1,dec:.22};
 const gauss=()=>(los()+los()+los()+los()-2)*.87;
 
 export function mecz(scena){
@@ -22,7 +22,7 @@ export function mecz(scena){
   const ja={ja:true,druz:0,rola:'pole',cd:0,kop:-1,stoi:0,az:0,fig:new Zawodnik(scena,UBRANIA.ja),get x(){return G.x},set x(v){G.x=v},get y(){return G.y},set y(v){G.y=v},get vx(){return G.vx},set vx(v){G.vx=v},get vy(){return G.vy},set vy(v){G.vy=v}};
   const kolega=bot(0,'pole',UBRANIA.kolega),brN=bot(0,'gk',UBRANIA.brNasz),r1=bot(1,'pole',UBRANIA.rywal1),r2=bot(1,'pole',UBRANIA.rywal2),brO=bot(1,'gk',UBRANIA.brObcy),GR=[ja,kolega,brN,r1,r2,brO],BOTY=GR.slice(1);
   const pole=d=>d?[r1,r2]:[ja,kolega],odl=(a,b)=>hypot(a.x-b.x,a.y-b.y);
-  const M={trwa:false,faza:'nic',wynik:[0,0],czas:0,dl:300,polowa:1,sila:1,tempo:1,plecy:false,poziom:1,prosi:0,kier:[-1,1],stat:{strzaly:[0,0],podania:[0,0],obrony:[0,0],auty:0,rogi:0,odbiory:[0,0]},GR,uv,xy,H,S};
+  const M={trwa:false,faza:'nic',wynik:[0,0],czas:0,dl:300,polowa:1,sila:1,tempo:1,plecy:true,poziom:1,prosi:0,kier:[-1,1],stat:{strzaly:[0,0],podania:[0,0],obrony:[0,0],auty:0,rogi:0,odbiory:[0,0]},GR,uv,xy,H,S};
   let wl=null,ost=0,podDo=null,podT=0,goni=[null,null],st=null,tF=0,nap=0,odbCd=0,kto=0;
   const atak=d=>M.kier[d]>0?BW:BZ,wlasna=d=>M.kier[d]>0?BZ:BW,wys=()=>P.z-ziemia(P.x,P.y);
   const napis=(t,s=1.6)=>{el('napis').textContent=t;el('napis').classList.add('widac');nap=s},wynik=()=>{el('w0').textContent=M.wynik[0];el('w1').textContent=M.wynik[1]};
@@ -35,7 +35,7 @@ export function mecz(scena){
     G.az=ja.az;G.poch=-.2;G.z=ziemia(G.x,G.y);G.vz=0;[P.x,P.y]=xy(0,0);P.z=ziemia(P.x,P.y)+P.r;P.vx=P.vy=P.vz=0;P.gol=0;wl=null;ost=d;podDo=null;st=null;M.faza='start';tF=.9;kto=d;
   }
   M.nowy=(o={})=>{ziarno(o.ziarno||1+(Date.now()%2147480000));M.dl=o.czas||300;M.poziom=o.poziom??1;BOTY.forEach(p=>p.Q=p.druz?POZIOMY[M.poziom]:NASI);M.czas=M.dl;M.polowa=1;M.wynik=[0,0];M.kier=[-1,1];M.sila=1;M.trwa=true;M.koniec=false;TRYB.mecz=M;for(const k of['strzaly','podania','obrony','odbiory'])M.stat[k]=[0,0];M.stat.auty=M.stat.rogi=0;
-    BOTY.forEach(p=>p.fig.widac(true));linie.visible=true;document.body.classList.add('mecz');el('n0').textContent=DRUZYNY[0];el('n1').textContent=DRUZYNY[1];wynik();ustaw(0);napis('Zaczynamy! Gramy na bramkę z siatką',2.4)};
+    BOTY.forEach(p=>p.fig.widac(true));ja.fig.widac(M.plecy);linie.visible=true;document.body.classList.add('mecz');el('n0').textContent=DRUZYNY[0];el('n1').textContent=DRUZYNY[1];wynik();ustaw(0);napis('Zaczynamy! Gramy na bramkę z siatką',2.4)};
   M.zakoncz=()=>{M.trwa=false;TRYB.mecz=null;GR.forEach(p=>p.fig.widac(false));linie.visible=false;document.body.classList.remove('mecz');el('mrok').classList.remove('widac');el('napis').classList.remove('widac');P.gole=0;P.gol=0};
 
   // --- pomocnicze: tor piłki i wolne linie
@@ -83,7 +83,7 @@ export function mecz(scena){
     if(p.rzut){const r=p.rzut;r.t+=dt;const q=min(1,r.t/.30),x=r.s0+r.k*r.D*(1-(1-q)**2);[p.x,p.y]=na(r.o,x);p.vx=p.vy=0;p.cx=p.x;p.cy=p.y;if(r.t>1.25)p.rzut=null;return}
     if(p.trzyma>0){p.trzyma-=dt;[p.cx,p.cy]=na(2.6,ogr(sp,-1,1));p.tempo=.45;if(p.trzyma<=0&&p.kop<0){let b=null,o=-9;for(const m of pole(p.druz)){const w=wolna(p.x,p.y,m.x,m.y,p.druz),[,on]=najblizszy(m.x,m.y,1-p.druz),s=min(w,2)+min(on,5)*.6+(m===ja&&M.prosi>0?3:0);if(s>o){o=s;b=m}}p.trzyma=.2;podajDo(p,b)}return}
     const vn=P.vx*n[0]+P.vy*n[1],vs=P.vx*e[0]+P.vy*e[1];p.tempo=.8;
-    if(!wl&&vn>5.5&&db>-.2){const t=(db-dp)/vn;if(t>-.05&&t<1.7){const s=sb+vs*t,z=max(P.r,wys()+P.vz*t-4.905*t*t);if(abs(s)<g.w+.55&&z<g.h+.45){p.wid+=dt;if(p.wid>Q.re){const ds=s-sp;[p.cx,p.cy]=na(dp,s);p.tempo=.72;if(abs(ds)>.5&&t<.36){const pr=e[0]*sin(p.az)-e[1]*cos(p.az);p.rzut={t:0,k:sign(ds),str:sign(ds*pr)||1,D:min(Q.nur,max(0,abs(ds)-.45)),s0:sp,o:dp}}}return}}}else p.wid=0;
+    if(!wl&&vn>5.5&&db>-.2){const t=(db-dp)/vn;if(t>-.05&&t<1.7){const s=sb+vs*t,z=max(P.r,wys()+P.vz*t-4.905*t*t);if(abs(s)<g.w+.55&&z<g.h+.45){p.wid+=dt;if(p.wid>Q.re){const ds=s-sp;[p.cx,p.cy]=na(dp,s);p.tempo=.85;if(abs(ds)>.5&&t<.36){const pr=e[0]*sin(p.az)-e[1]*cos(p.az);p.rzut={t:0,k:sign(ds),str:sign(ds*pr)||1,D:min(Q.nur,max(0,abs(ds)-.45)),s0:sp,o:dp}}}return}}}else p.wid=0;
     // wyjście do luźnej piłki pod bramką
     if(!wl&&db>0&&hypot(db,sb)<6){const [x,y,t]=przechwyt(p,Q.v*.9),[r]=najblizszy(P.x,P.y,1-p.druz,q=>q.rola!='gk');if(hypot(x-g.o[0],y-g.o[1])<6&&t<przechwyt(r,5.4)[2]-.05){p.cx=x;p.cy=y;p.tempo=1;return}}
     const d=hypot(db,sb)||1,o=ogr(.7+d*.06,.8,2.2);[p.cx,p.cy]=na(max(.5,db/d*o),ogr(sb/d*o*1.15,-g.w+.35,g.w-.35));p.tempo=d<14?.7:.45;
@@ -108,7 +108,7 @@ export function mecz(scena){
   // piłka toczy się przed nogą prowadzącego
   function prowadz(){
     const o=wl;if(o.trzyma>0){const [x,y,z]=o.fig.dlonie(o);P.x=x;P.y=y;P.z=z;P.vx=o.vx;P.vy=o.vy;P.vz=0;return}
-    const s=hypot(o.vx,o.vy),a=o.ja?(s>.8?atan2(o.vy,o.vx):G.az):o.az,d=o.ja?(M.plecy?.62+.09*s:1.2+.13*s):.52+.09*s,rytm=1+.12*sin((o.ja?G.krok*2:o.fig.faza*2)),x=o.x+cos(a)*d*rytm,y=o.y+sin(a)*d*rytm;
+    const s=hypot(o.vx,o.vy),a=o.ja?(s>.8?atan2(o.vy,o.vx):G.az):o.az,d=o.ja?(M.plecy?.85+.12*s:1.2+.13*s):.52+.09*s,rytm=1+.12*sin((o.ja?G.krok*2:o.fig.faza*2)),pr=o.ja&&M.plecy?.38:0,x=o.x+cos(a)*d*rytm+sin(a)*pr,y=o.y+sin(a)*d*rytm-cos(a)*pr;
     let ax=(x-P.x)*8,ay=(y-P.y)*8;const l=hypot(ax,ay),m=4.5+s*.6;if(l>m){ax*=m/l;ay*=m/l}P.vx=o.vx+ax;P.vy=o.vy+ay;if(P.vz>1)P.vz*=.5;if(hypot(P.x-o.x,P.y-o.y)>2.9||wys()>1.1)pusc()}
 
   // --- sterowanie gracza (z gracz.js i dotyk.js)

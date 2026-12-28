@@ -29,7 +29,7 @@ const hamuj=(v,odl)=>v>0?v*Math.max(0,Math.min(1,odl/1.6)):v; // łagodne zwalni
 function prowadzWzrok(dt){
   if(JOY.patrzy){JOY.cisza=0;return}JOY.cisza+=dt;G.az-=JOY.b*Math.abs(JOY.b)*1.9*dt;if(JOY.cisza<.6)return;
   const dx=P.x-G.x,dy=P.y-G.y,d=Math.hypot(dx,dy),przed=(dx*Math.cos(G.az)+dy*Math.sin(G.az))>.3*d,idzie=Math.hypot(G.vx,G.vy)>.6;
-  const cel=d<3&&przed?-.34:idzie?-.04:null;if(cel!==null)G.poch+=(cel-G.poch)*(1-Math.exp(-dt*2.2))}
+  const cel=TRYB.mecz&&TRYB.mecz.plecy?-.18:d<3&&przed?-.34:idzie?-.04:null;if(cel!==null)G.poch+=(cel-G.poch)*(1-Math.exp(-dt*2.2))}
 // wypycha postać ze ścian, aut, słupków i drzew
 export function przeszkody(o,z){pudla(o.x,o.y,.32,z+1,(nx,ny,g)=>{o.x+=nx*g;o.y+=ny*g});for(const [a,e,r] of SLUPKI){if(Math.min(a[2],e[2])>z+1.75)continue;const dx=o.x-a[0],dy=o.y-a[1],d=Math.hypot(dx,dy);if(d<r+.27&&d>1e-6&&Math.abs(a[0]-e[0])+Math.abs(a[1]-e[1])<.4){o.x=a[0]+dx/d*(r+.27);o.y=a[1]+dy/d*(r+.27)}}}
 export function krok(dt,gra){

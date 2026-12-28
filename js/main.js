@@ -19,7 +19,7 @@ const OB=obraz(r);let INFO={};r.info.autoReset=true;
 if(par.get('film')==='0')OB.ust.film.value=0;
 function rysuj(t){zd.uniforms.kam.value.copy(kam.position);zd2.uniforms.kam.value.copy(kam.position);gr.uniforms.kam.value.copy(kam.position);zd2.uniforms.t.value=t;zd.uniforms.t.value=t;pil();INFO=OB.rysuj(sc,kam,t)}
 // kamera: oczy gracza albo (w meczu, klawisz C) zza pleców
-function kamera(){const v=Math.hypot(G.vx,G.vy),b=Math.sin(G.krok*2)*.022*Math.min(1,v/3),z=TRYB.mecz&&TRYB.mecz.plecy;if(z){const c=Math.cos(G.poch*.5),d=3.6*c,x=G.x-Math.cos(G.az)*d,y=G.y-Math.sin(G.az)*d;kam.position.copy(V(x,y,Math.max(ziemia(x,y)+.5,G.z+2.15-Math.sin(G.poch)*2.6)))}else kam.position.copy(V(G.x,G.y,G.z+G.oko+b));kam.quaternion.setFromEuler(new T.Euler(G.poch-(z?.10:0),G.az-Math.PI/2,0,'YXZ'))}
+function kamera(){const v=Math.hypot(G.vx,G.vy),b=Math.sin(G.krok*2)*.022*Math.min(1,v/3),z=TRYB.mecz&&TRYB.mecz.plecy;if(z){const c=Math.cos(G.poch*.5),d=3.6*c,x=G.x-Math.cos(G.az)*d+Math.sin(G.az)*.55,y=G.y-Math.sin(G.az)*d-Math.cos(G.az)*.55;kam.position.copy(V(x,y,Math.max(ziemia(x,y)+.5,G.z+2.15-Math.sin(G.poch)*2.6)))}else kam.position.copy(V(G.x,G.y,G.z+G.oko+b));kam.quaternion.setFromEuler(new T.Euler(G.poch-(z?.10:0),G.az-Math.PI/2,0,'YXZ'))}
 const klatka=(dt,gra)=>{if(TRYB.mecz)TRYB.mecz.krok(dt);krok(dt,gra)};
 const log=t=>fetch('/log',{method:'POST',body:t}).catch(()=>{});
 const czekaj=async()=>{while(postep.gotowe<postep.n)await new Promise(q=>setTimeout(q,30))};
@@ -97,11 +97,12 @@ if(par.has('test')){(async()=>{await czekaj();const cz=par.get('test');if(cz=='d
   }
   // mecz: całe mecze rozegrane bez obrazu
   if(cz!='ruch'){
-  const S=[0,0],pol=[];let zle=0,poza=0,mx=0;for(const [zi,po] of[[11,0],[12,0],[13,1],[14,1],[15,2],[16,2]]){MC.nowy({ziarno:zi,czas:300,poziom:po});let i=0;for(;i<60*700&&MC.trwa;i++){klatka(1/60,true);for(const p of MC.GR){if(!isFinite(p.x+p.y+p.vx+P.x+P.z))zle++;const [u,v]=MC.uv(p.x,p.y);if(!p.ja&&(Math.abs(u)>MC.H+2.5||Math.abs(v)>MC.S+2.5))poza++;if(!p.ja)mx=Math.max(mx,Math.hypot(p.vx,p.vy))}if(i%600==0)MC.rysuj(1/60)}
+  const S=[0,0],pol=[];let zle=0,poza=0,mx=0;for(const [zi,po] of[...Array(12)].map((_,i)=>[11+i,i/4|0])){MC.nowy({ziarno:zi,czas:300,poziom:po});let i=0;for(;i<60*700&&MC.trwa;i++){klatka(1/60,true);for(const p of MC.GR){if(!isFinite(p.x+p.y+p.vx+P.x+P.z))zle++;const [u,v]=MC.uv(p.x,p.y);if(!p.ja&&(Math.abs(u)>MC.H+2.5||Math.abs(v)>MC.S+2.5))poza++;if(!p.ja)mx=Math.max(mx,Math.hypot(p.vx,p.vy))}if(i%600==0)MC.rysuj(1/60)}
     const s=MC.stat;S[0]+=MC.wynik[0];S[1]+=MC.wynik[1];await log(`mecz poziom ${po} (gracz stoi): ${MC.wynik.join(':')}, strzały ${s.strzaly}, obrony ${s.obrony}, podania ${s.podania}, odbiory ${s.odbiory}, auty ${s.auty}, rogi ${s.rogi}, trwał ${(i/60).toFixed(0)} s`);pol.push(MC.koniec);MC.zakoncz()}
-  ok('mecz: każdy się kończy',pol.every(Boolean));ok('mecz: bez błędnych liczb',zle===0,zle+'');ok('mecz: boty trzymają się boiska',poza===0,poza+' klatek poza');ok('mecz: tempo biegu w normie',mx<6.2,mx.toFixed(1)+' m/s');ok('mecz: padają gole',S[0]+S[1]>5&&S[0]+S[1]<80,S.join(':'));
+  ok('mecz: każdy się kończy',pol.every(Boolean));ok('mecz: bez błędnych liczb',zle===0,zle+'');ok('mecz: boty trzymają się boiska',poza===0,poza+' klatek poza');ok('mecz: tempo biegu w normie',mx<6.2,mx.toFixed(1)+' m/s');{const g=(S[0]+S[1])/12;ok('mecz: padają gole, ale nie za dużo',g>4&&g<13,`${S.join(':')}, średnio ${g.toFixed(1)} na mecz`)}
   // gracz strzela na pustą i podaje
   MC.nowy({ziarno:5,czas:300,poziom:1});sym2(1.2);{const b=U.b;ust(-17,.5,180);P.x=-18;P.y=.5;P.z=ziemia(-18,.5)+P.r;P.vx=P.vy=P.vz=0;MC.GR[5].x=-24;MC.GR[5].y=6;for(let i=0;i<8;i++)klatka(1/60,true);const m=MC.maPilke();kop(.6);sym2(1.5);ok('mecz: gracz strzela gola',m&&MC.wynik[0]===1,MC.wynik.join(':')+' '+MC.faza);sym2(4);ok('mecz: po golu gra wraca na środek',MC.faza=='gra'||MC.faza=='start'||MC.faza=='stop',MC.faza)}
+  ok('mecz: domyślnie widok zza pleców',MC.plecy&&MC.GR[0].fig.g.visible);MC.zmienWidok();ok('mecz: przełączenie na widok z oczu',!MC.plecy&&!MC.GR[0].fig.g.visible);
   for(const [n,f] of[['bieg',.7],['sprint',1]]){MC.nowy({ziarno:8,czas:300,poziom:1});sym2(1);for(const p of MC.GR.slice(3)){p.x=14;p.y=4}ust(4,-3,180,G.poch);P.x=3.1;P.y=-3;P.z=ziemia(3.1,-3)+P.r;P.vx=P.vy=P.vz=0;Object.assign(JOY,{wl:true,f,b:0,patrzy:true});sym2(1.1);const d=Math.hypot(P.x-G.x,P.y-G.y),kat_=(Math.atan2(G.z+G.oko-P.z,d)+G.poch)*180/Math.PI;Object.assign(JOY,{wl:false,f:0,patrzy:false});ok('mecz: piłka przy nodze widoczna, '+n,kat_<32&&d<2.6,`odległość ${d.toFixed(2)} m, ${kat_.toFixed(0)}° pod środkiem kadru, krawędź 33°`)}
   }
   for(const l of w)await log(l);await log('KONIEC')})()}
