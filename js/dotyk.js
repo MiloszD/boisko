@@ -15,7 +15,7 @@ export function dotyk(pauza){
     else if(e.clientX<innerWidth*.45&&![...palce.values()].some(p=>p.rola=='galka')){rola='galka';gal.style.left=e.clientX+'px';gal.style.top=e.clientY+'px';gal.classList.add('trzyma')}
     palce.set(e.pointerId,{rola,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY});patrzy()});
   D.addEventListener('pointermove',e=>{const p=palce.get(e.pointerId);if(!p)return;if(p.rola=='galka'){galka(e.clientX-p.x0,e.clientY-p.y0);return}
-    G.recz=.8;G.az-=(e.clientX-p.x)*CZULOSC;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-(e.clientY-p.y)*CZULOSC*.8));p.x=e.clientX;p.y=e.clientY});
+    if(TRYB.mecz&&TRYB.mecz.tv)return;G.recz=.8;G.az-=(e.clientX-p.x)*CZULOSC;G.poch=Math.max(-1.45,Math.min(1.45,G.poch-(e.clientY-p.y)*CZULOSC*.8));p.x=e.clientX;p.y=e.clientY});
   D.addEventListener('pointerup',e=>{if(e.target.closest('#bPauza')){pauza();return}koniec(e)});D.addEventListener('pointercancel',e=>koniec(e,true));
   return{ // wlacz przy wejściu, wylacz przy przerwie, klatka: wygląd przycisków
     wlacz(){JOY.wl=true;id('bLob').textContent=TRYB.mecz?'Podaj':'Podcinka';id('bPilka').textContent=TRYB.mecz?'Do mnie':'Piłka'},wylacz(){palce.clear();spocznij();JOY.patrzy=false;JOY.wl=false;G.moc=-1;strz.classList.remove('trzyma')},
